@@ -1,0 +1,136 @@
+OEIS A245212 第二十一輪｜任取兩個質數冪，指數都有顯式對數上界
+
+一、這一步改變了甚麼
+
+完整猜想尚未證明，也沒有找到反例。這輪證成一個不需要上輪局部單位條件
+的上界。若 n 是原方程的正整數解，任取其中兩種相異的質數 p<q，剝掉
+兩個完整質數冪，寫作
+     n=p^e q^b x， e,b≥1， gcd(pq,x)=1，
+則有
+     max(p^e,q^b) ≤ 16384 (pq)^6 F(x)^4 ≤ (11pqx)^6。
+這裡 F(x)=Σ_{d∣x} dτ(d)。第一個界是 two_prime_height21，第二個是
+sixth_power21。可以取 p=2，允許 p∣q−1、p∣F(x)、q∣F(x)，也不限制
+x 的質數種類、大小與指數。右側已經沒有 e、b。
+
+所以固定 p,q,x 時，要驗證所有正指數的原等價命題，只需檢查長方形
+     1≤e≤⌊log_p((11pqx)^6)⌋，1≤b≤⌊log_q((11pqx)^6)⌋。
+這個等價縮減本身已經形式化，見 rectangle21。例：p=3,q=5,x=7，
+上界是 1155^6=2374061173201265625，故只需看 38×26=988 個格子。
+此例只展示區間大小，不是聲稱靠這些格子證完原猜想。
+
+它和第二十輪的「解有幾個」不同，這次給的是「所有解必定在哪裡」。
+它也和第十五輪只依賴質數種類數的有效高度界不同：這次允許其餘部分
+無界，給出依賴 x 的明確小次方，並且同時壓住任選的兩個指數。
+
+題面：https://oeis.org/A245212
+固定版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+原始定義照舊。原題僅引述，沒有當作已證：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、先拿掉兩個指數冪的尾項
+
+記 P(x)=xτ(x)，S(x)=σ(x)。原式為 F(n)+S(n)=2P(n)。
+P,F,S 各為積性函數。若 x=1，n 僅含兩種質數，已有質數冪乘 2 冪
+與奇雙質數結果排除，故本輪可以推出 x>1。進而 3S(x)≤2F(x)：
+單質數一次方直接看；二次以上用 F(p^e)>eS(p^e)，再以其餘互質部分
+的 F≥S 合併。                                              [Pair21.big, ratio21]
+
+令
+  j=e+1，ℓ=b+1，X=p^j，Y=q^ℓ，
+  T=(p−1)j，U=(q−1)ℓ，R=(p−1)(q−1)，
+  K=pq F(x)，N=pq R S(x)。
+有 (p−1)² F(p^e)=X(T−1)+1，(p−1)S(p^e)=X−1，P(p^e)=jX/p。
+代入兩個質數冪後，原式精確變為
+  0 = X Y Z + [K(U−1)−N]Y + [K(T−1)−N]X + K+N，
+  Z = K(T−1)(U−1)+N−2R² P(x) jℓ。                           [Pair21.cancel]
+關鍵是 Z 為整數。如果它非零，就能令 |Z|≥1，再用後三項堵住較小的
+質數冪。但若 Z 恰好等於零，後三項有正有負，單純「截掉的量很小」
+完全不夠。以下一步正是排除這種抵消。
+
+三、為甚麼 Z 一定非零
+
+假設 Z=0。因 q>p、q>2、q∤x，且 q∤R，模 q 可得
+   q∣τ(x)，或 q∣j，或 q∣ℓ。                             [Pair21.exactQ]
+
+1. 若 q∣τ(x)，則某個質數冪的指數至少 q−1，故 F(x)>(q−1)S(x)。
+   這使 N<K(p−1)。由 T≥2(p−1)、U≥2(q−1)，兩個中間項均非負，
+   再加 K+N>0，無法等於零。
+
+2. 若 q∣j，則 T≥q(p−1)≥R+1。由 3N≤2KR 得 K(T−1)−N≥N/2。
+   若 U≥R+1，另一項也非負。否則 U≤R，即 ℓ≤p−1，而 ℓ≥2，
+   故 p≥3。這時先前已證的初等冪比較 q^p≤p^q 給出
+     X≥p^q≥q^p≥2Y。
+   所以 [K(T−1)−N]X 至少為 NY，已足以抵掉另一個中間項的全部負值，
+   仍留下嚴格為正的 K+N。
+
+3. 若 q∣ℓ，則 U≥R+1，同理 K(U−1)−N≥N/2。只需考慮 T≤R，
+   即 j≤q−1。這使 Y≥q^q≥2p^j=2X，同樣不可能抵消。
+以上三種皆矛盾。只要是原式的解，就有 Z≠0。               [Pair21.notzero]
+
+四、先控較小塊，再控較大塊
+
+用 |Z|≥1，將第二節精確式分成 Z 正和負兩種情況，以 max(X,Y)
+估計兩個一次項，再用 3N≤2KR，得
+    min(X,Y)≤K(T+U+2R+1)。
+特別是
+    min(p^e,q^b)≤(pq)^2 F(x)(e+b+6)。                      [Pair21.lowerBlock]
+
+對較大的一塊，令 y=q^b x。單質數方向的精確整除式為
+    p^e∣F(y)−(p−1)S(y)。
+右端不能是零，否則改變 p 的指數後每個值都會是解，但單質數方向
+只有 p=2、y=1 才會如此，而 y>1。於是
+    p^e≤|F(y)−(p−1)S(y)|≤p F(y)≤2p(b+1)q^b F(x)。
+另一方向也成立。共同放寬後，
+    max(p^e,q^b) ≤ 2pq(e+b+2)F(x) min(p^e,q^b)。
+合併兩式，記 H=max(p^e,q^b)、h=max(e,b)，得
+    H≤2(pq)^3 F(x)^2 (e+b+6)^2。                           [Pair21.upperBlock]
+最後，初等歸納給 (h+3)^4≤256·2^h，而 2^h≤H。兩邊平方後用
+(e+b+6)^4≤16(h+3)^4≤4096H，消去 H，即得
+    H≤16384(pq)^6 F(x)^4。                                 [Pair21.height]
+
+五、獨立的最佳常數
+
+不必假定 x 和原方程有任何關係。對每個 x≥1，
+    13824 F(x)^2 ≤ 117649 x^3， 且 x=24 取等。
+因此係數 117649/13824 無法再降低。                       [sharp21, sharp_attained21]
+
+逐個質數冪看 F(p^e)^2/p^(3e) 即可：
+  p≥5 時比值 ≤1。e=1 直接代入，自 e≥1 起用
+  2F(p^(e+1))≤(2+3p)F(p^e)，且 (2+3p)^2≤4p³。
+  p=3 時比值 ≤49/27，在 e=1 取等；e≥2 後 F 的逐步比值至多 5。
+  p=2 時比值 ≤2401/512，在 e=3 取等；e≥3 後 F 的逐步比值至多 8/3。
+以積性相乘，兩個特殊質數各只用一次，且可同時取等。取較方便的
+F(x)^2≤9x³，則 16384·9²<11^6，得到第一節的純六次方界。
+
+六、剩餘問題
+
+任意選兩個指數都有具體對數界，但 (p,q,x) 仍有無限多種選擇；
+不能把這些有限長方形的無限聯集當作整體已有限，更不能說每個都為空。
+尤其 x 可以同時含很多質數。下一個關鍵是能否讓兩塊以上的截尾主項
+也有足夠強的非抵消，或找到逐步刪除質數後不會把上界放大的辦法。
+
+七、驗證
+
+A245212Box21.lean 為 7,439 行獨立單檔。Lean 4.33.1，Mathlib
+0df444a360eaa60ab8c11dca51a86af692955474。
+
+單檔實編 2 分 38.489 秒，退出碼 0，沒有警告或錯誤。563 條定理逐一 #print axioms：542 條僅用 propext、Classical.choice、Quot.sound；16 條僅用 propext、Quot.sound；5 條僅用 propext。另有 10 個模組 44 條定理比對全部一致，其中包含自前輪納入的初等冪比較與單質數引理，不把它們算作新發現。
+同版 Mathlib 專案下：
+    lake env lean -j1 -s 131072 -o A245212Box21.olean A245212Box21.lean
+或到解壓目錄：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.Pair21.cancel' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Pair21.notzero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Pair21.lowerBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Pair21.upperBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Pair21.height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.two_prime_height21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sharp21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sharp_attained21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sixth_power21' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.rectangle21' depends on axioms: [propext, Classical.choice, Quot.sound]

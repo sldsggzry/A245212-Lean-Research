@@ -1,0 +1,129 @@
+OEIS A245212｜第十輪：排除 1221，聯合限制六質因子的先後順序
+
+本輪定理：任取 k≥0、相異奇質數 x<y<t<r，均有
+    a(2^k x y² t² r) ≠ σ(2^k x y² t² r)。
+Lean：all_1221_10。此處「1221」是按質數由小到大寫下指數。
+不需要額外假設質數上限，也沒有先假設候選必在某個外部名單中。
+
+聯合第九輪的 2211 定理，可得一個更直接的結論：假如非二次冪解的奇部 m
+恰有六個質因子（計重數），且最大奇質數只出現一次，那麼指數排列只能是
+2121。也就是說，這時最小奇質數必須平方，第二個只出現一次，第三個平方。
+若最大奇質數被平方，則還可能是 2112、1212、1122。
+Lean：six_orders10。四種都尚未由內核排除，Ω(m)>6 的一般情形也未解決。
+本輪沒有得到反例，也沒有證明原猜想；目前仍是 Ω(m)≥6，不能改成 ≥7。
+
+原始題面沿用此前版本：
+https://oeis.org/A245212
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+這是尚未證成的原題引文。證明直接沿用原定義，沒有把猜想當成前提。
+
+一、為什麼上一輪的證明不能直接照搬？
+
+若最後兩個質數都只出現一次，末式只牽涉它們的和與積；
+第九輪先篩和的同餘類，再用判別式核驗。1221 的末兩個指數是 2 和 1，
+變數不再對稱，僅知道和不能決定 t² 或 t²r。本輪改為找兩個都隨 t、r
+單調增加的整數式，讓同餘篩一次排除一整段。
+
+寫 n=2^k m，h=k+1，X=2^h，α=(h−1)X+1，β=X−1。
+設 F(d)=Σ_{e|d} eτ(e)，S(d)=σ(d)，P(d)=dτ(d)。由 a=2P−F 和乘法性，
+原等式等價於
+    hX P(m)=α F(m)+β S(m)。
+對 m=x y² t² r，令
+    G=36hXx，V=α(2x+1)，W=β(x+1)，g=G−18V−W，
+    v=V(3y²+2y+1)，w=W(y²+y+1)，u=36xy²，
+    A=Gy²−6v−w，B=3v+w，D=4v+w，E=2v+w，C=v+w。
+精確展開得到
+    A t²r = B t² + D tr + E(t+r) + C。                        (1)
+有解時 g>0、A>0。這些都是原等式的必要條件，見 constraints_of_eq10。
+
+二、整段排除的證書
+
+注意到 E=2B−D、C=3B−2D，故 (1) 可無損改寫成
+    A t²r = B U + D J，
+    U=t²+2t+2r+3，J=tr−t−r−2。                              (2)
+對 t,r≥3，U、J 都是正整數，且各自對 t、r 單調不減。
+由 (1)，H(t)=At²−Dt−E>0，N(t)=Bt²+Et+C，r=N(t)/H(t)。
+R(t)=⌊N(t)/H(t)⌋ 在 H(t)>0 的正整數區間單調不增：
+N(t)/t² 不增而 H(t)/t² 不減。Lean 用整數交叉相乘證明。
+
+因此，若 t 在 [l,L] 且 H(l)>0，那麼真解的 r 必在
+    [max(l,R(L)), R(l)]。
+兩角就能給出 U、J 的包圍區間 [p,P₁]、[q,Q₁]。
+任取自然數 c，令 b=cB mod A、d=cD mod A。由 (2) 有 A | bU+dJ。
+若 2b≤A，U 從 p 起算；否則視 b 為負代表 b−A，從 P₁ 反向起算。
+J 亦如此。記兩個起點為 U₀、J₀，則
+    s=(bU₀+dJ₀) mod A，
+    Δ=min(b,A−b)(P₁−p)+min(d,A−d)(Q₁−q)。
+若 0<s 且 s+Δ<A，整個區間內的餘數都不可能為零，因此可整段刪除。
+這條結論對所有 c 都成立，無須假定係數可逆，更無須信任選 c 的演算法。
+程式藉有限步歐幾里得運算尋找使兩係數代表值都小的 c；若未能排除，
+就把區間折半再試。剩下至多 32 個奇數位置或遞迴深度用盡時，直接驗
+H(t) 是否整除 N(t)、商是否大於 t，及兩者是否通過質數必要條件。
+通過小因數篩不被當作已證質數。整段證書只是加速，失敗不會漏掉候選。
+Lean：mixed_transform10、mix10_mono、last_antitone10、duo_multiple10、
+dual10_fails、panel_fails10、walk_fails10。
+
+三、為什麼沒有漏掉根本沒送入篩子的質數？
+
+當 k<12 或 k≥617，直接套用已證的 ordered2211_ends5（將質數重排）。
+剩下 12≤k≤616，即 13≤h≤617，共 605 層。此處 8 | F(m)−S(m)。
+奇質數平方對 F 的貢獻為 2 mod 4，單次質因子的貢獻為奇數，故
+F(m)≡4 mod 8；若 x≡3 mod 4，則 S(m)≡0 mod 8，矛盾。因此只須
+x=4i+5。下列界均由原題引出，沒有任意選取搜尋截止數：
+    x ≤ 1+⌊4hX·36/(35β)⌋，
+    max(x,⌊(12V+W)/g⌋) < y ≤ 1+⌊3G/g⌋，
+    t ≤ 1+⌊2Gy²/A⌋，且 t>y、H(t)>0。
+若 t 的第一個候選是大於 max(y,⌊D/A⌋) 的最小奇數，而它的 H(t)≤0，
+就取下一個奇數。D≥E 保證這一次 H>0，不會跳掉任何可行值。
+再用第七輪的必要條件 Xh/gcd(h,β) ≤ 2u t²r，配合 R 的單調性剪枝。
+
+高層每組至多取 64 個奇數 y，以下界的 A 和上界的 y 同時控制 t。
+若 u₃ 是 u t² 的上界，則真解必有 X≤4u₃(2hu₃+1)；違反就整組排除。
+A 的單調性、上界及排除邏輯分別由 A10_mono、block_envelope10 等證明。
+低層和高層各自都證了「若有原題真解，該層的檢查必然失敗」
+（layer_fails10），再由內核直接證成：
+    lowComplete10    h ∈ [13,83)   的 70 層全部檢查成功；
+    highComplete10   h ∈ [83,618)  的 535 層全部檢查成功。
+數值分片用 decide +kernel；分片邊界與合併由 Lean 驗證，無外部列舉
+完備性假設。最後在 all_1221_10 中導出矛盾，接回原始 a 與 σ。
+
+四、下一步
+
+優先考慮 2121。它也以平方和一次質因子收尾，(2) 和餘數證書可以沿用。
+不過第一個質數被平方，第二個只出現一次，必須重建兩個前綴的界與
+覆蓋證書。其餘三序的最大質數本身被平方，不能直接套用 r=N(t)/H(t)
+的線性解法。此前外部搜尋未見反例，這不等於 Lean 已排除那些排列。
+
+五、重現方法與審計
+
+環境：Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+請下載完整 ZIP。入口 A245212R10All.lean 依賴同包其他模組，不能單獨
+編譯。解壓到對應 Mathlib 專案下，切換到解壓目錄，執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+本輪用已編譯的前輪模組作依賴，沒有重跑前輪的全部計算；核對了原始
+源碼與日誌的 SHA-256，並附上各輪實際編譯輸出。重建腳本會由源碼開始。
+新日誌 A245212-round10-build.log 按依賴順序拼接，平行編譯的時間不可
+相加當作實際等待時間。第九輪歷史報告和計數腳本只供對照。
+
+新編譯模組 23 個，逐一退出 0、無警告。其中 1,232 條是分段的具體數值檢查。
+1,341 條新定理的公理審計（空括號表示不依賴公理）：
+  1,238 條：[propext]
+  78 條：[propext, Quot.sound]
+  25 條：[propext, Classical.choice, Quot.sound]
+另核對之前原檔的 930 條定理，合計 2,271 條；沒有超出允許的三公理。
+
+核心結果的原始公理輸出：
+'OeisA245212.dual10_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.mixed_transform10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.last_antitone10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.constraints_of_eq10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer_fails10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.lowComplete10' depends on axioms: [propext, Quot.sound]
+'OeisA245212.highComplete10' depends on axioms: [propext, Quot.sound]
+'OeisA245212.all_1221_10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_orders10' depends on axioms: [propext, Classical.choice, Quot.sound]

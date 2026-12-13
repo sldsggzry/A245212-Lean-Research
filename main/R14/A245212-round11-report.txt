@@ -1,0 +1,125 @@
+OEIS A245212｜第十一輪：六因子情形的最大奇質數必須平方
+
+結論
+
+設 n=2^k m，m>1 為奇數，Ω(m) 計重數。若 a(n)=σ(n) 且 Ω(m)=6，
+則 m 的最大質因子 P 滿足 P² | m。這是本輪的 six_largest_squared11。
+配合前輪已證的分解 m=p²q²rs（四個相異奇質數），P 的指數恰為 2。
+更精確地，r≡s≡1 mod 4 且 max(r,s)<max(p,q)，見 six_orders11。
+
+新排除的是 2121：對任意 k≥0 及任意相異奇質數 x<y<t<r，均有
+    a(2^k x² y t² r) ≠ σ(2^k x² y t² r)。
+Lean：all_2121_11。沒有額外的質數上限，也不依賴外部搜尋名單的完整性。
+按質數由小到大排列指數，2211、1221、2121 已逐一排除；六因子只剩
+2112、1212、1122。這三序、以及 Ω(m)>6 的一般情形都尚未解決；
+本輪沒有找到反例，也沒有證成整個猜想。不能把下界改為 Ω(m)≥7。
+
+原始題面沿用之前固定的版本：
+https://oeis.org/A245212
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+這段是原題引文。原始定義不變，沒有把未證猜想當成引理。
+
+一、2121 怎樣轉成可完整覆蓋的範圍？
+
+寫 P₀(d)=dτ(d)，F(d)=Σ_{e|d}eτ(e)，S(d)=σ(d)，則 a=2P₀−F。
+設 h=k+1、X=2^h、α=(h−1)X+1、β=X−1。由乘法性，原等式給出
+    hX P₀(m)=α F(m)+β S(m)。
+對 m=x² y t² r，定義
+    G=36hXx²，V=α(3x²+2x+1)，W=β(x²+x+1)，g=G−12V−W，
+    v=V(2y+1)，w=W(y+1)，u=36x²y，
+    A=Gy−6v−w，B=3v+w，D=4v+w，E=2v+w，C=v+w。
+展開得
+    A t²r = B t² + D tr + E(t+r) + C。                        (1)
+解必須 g>0、A>0，且 A=gy−(6V+W)。沿用前輪的每步上界可得：
+    x ≤ 1+⌊4hX·36/(35β)⌋，
+    max(x,⌊(6V+W)/g⌋) < y ≤ 1+⌊3G/g⌋，
+    t ≤ 1+⌊2Gy/A⌋。
+先用 ordered2211_ends5 排除 k<12 和 k≥617，把質數位置換回原序即可。
+其餘 13≤h≤617 有 8 | F(m)−S(m)；由兩個平方因子的模 4 性質，
+只出現一次的 y 必須為 1 mod 4。這裡調換的是篩選對象，不能沿用
+1221 中對第一個質數 x 的限制。Lean：constraints_of_eq11。
+
+二、最昂貴的前綴，反而可以整行排除
+
+若 d>0 同時整除 V、W，則 d | G y t² r。若 d<y，三個剩餘質數都與 d
+互質，故 d | G。這對合數 d 也成立。第二層同理：d | v、d | w 且
+d<t 時，由 (1) 有 d | A。程式在兩處分別取最大公因數，只有證明其
+小於所有尚未確定的質數，才嘗試用這個必要條件排除。
+Lean：small_common11、unblock11、one_unblocked11、two_unblocked11。
+
+例如 h=60、x=41 時，y>62,631，gcd(V,W)=165，G mod 165=135。
+因此整行不可能有解，甚至只用其中的因子 11 已足夠。example11 由
+Lean 內核核驗了這一行的排除條件。這避免了在接近分母零點時逐格搜索。
+
+三、兩條可核查的驗證路徑
+
+(1) 等價於 H(t)r=N(t)，其中
+    H(t)=At²−Dt−E，N(t)=Bt²+Et+C。
+真解必有 H(t)>0；R(t)=⌊N(t)/H(t)⌋ 在正分母區間單調不增。
+區間足夠稀疏時，重用第十輪的恆等式
+    A t²r = B(t²+2t+2r+3) + D(tr−t−r−2)，
+用兩個單調多項式的同餘界整段排除。不足時再細分。
+
+對仍然稠密的區間，本輪新增二階差分法。令 t 每步增加 2，則
+    N(t+2)−N(t) = 4B(t+1)+2E，
+    H(t+2)−H(t) = 4A(t+1)−2D。
+兩個差分下一步僅分別加 8B、8A，所以每個位置只須更新四次加法，
+再驗一次 N(t) mod H(t) 不為零。特別證明了正分母起點後差分非負，
+避免自然數減法在 0 截斷的陷阱。當某處 R(t)≤t，所有更大 t 都
+不可能給出 r>t，餘段由單調性一次封住。
+Lean：delta11、sweep_span11、fastSpan11、walkOfSpan11、coverToRun11。
+
+此路徑有 438 個 (h,x,y) 前綴，2,200 張分段證書，30,041,344 個奇數
+位置。數量由各證書的 256×2^深度 加總，包括末段向上補齊的位置；
+它不是質數個數，也不是整輪所有分支的枚舉量。各段的起點、終點、
+係數、餘段上界及拼接都在 Lean 內驗，不以產生分片的腳本為前提。
+
+四、從有限證書回到原題
+
+layer_fails11 證明：只要存在真解，普通檢查和分塊檢查都必須失敗。
+分塊檢查每組不超過 64 個 y 位置，利用 A 的單調性和前輪已證的
+2^h ≤ 4u₃(2hu₃+1)（其中 u₃ 是 u t² 的上界）成組排除。
+普通檢查涵蓋 h=13…91，另有 h=130、165；其餘 524 層採分塊檢查。
+full_span11 逐段合併恰好覆蓋 [13,618) 的 605 層；covered11 將其接回
+任意 k 的原始等式。最後把這個新結果與 six_orders10 合併，排除最大
+質數只出現一次的最後一種排列。沒有把外部程式跑出的零反例當成證明。
+
+餘下的三種排列都以平方結尾。固定前三個質數之後，最後的未知質數
+通常出現在二次式中，不能原封不動地套用本輪 H(t)r=N(t) 的線性求商。
+下一步可轉向判別式平方條件與兩端的整除限制；這只是方向，尚未驗證。
+
+五、編譯與重現
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+下載完整 ZIP，將內容放進對應版本 Mathlib 專案的子目錄後，在解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+A245212R11All.lean 是最後入口，不能脫離同包其他模組單獨編譯。
+本輪實際編譯使用前輪 .olean 依賴，沒有重跑前輪的數值證書；已核對
+前輪源碼與日誌的 SHA-256。包內重建腳本會依依賴順序從源碼開始。
+A245212-round11-build.log 是本輪各模組實際輸出的拼接；平行編譯的各段
+時間不可直接相加當成等待時間。第九、十輪舊報告僅供對照。
+
+新編譯模組 50 個，逐一退出 0、無警告。其中 5,451 條是分段的具體數值檢查。
+6,529 條新定理的公理審計（空括號表示不依賴公理）：
+  3,256 條：[propext]
+  2,200 條：[]
+  604 條：[propext, Quot.sound]
+  469 條：[propext, Classical.choice, Quot.sound]
+另核對之前原檔的 2,271 條定理，合計 8,800 條；沒有超出允許的三公理。
+
+核心結果的原始公理輸出：
+'OeisA245212.sweep_span11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.fastSpan11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.constraints_of_eq11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.small_common11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.one_unblocked11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer_fails11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.full_span11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.all_2121_11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_orders11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_largest_squared11' depends on axioms: [propext, Classical.choice, Quot.sound]

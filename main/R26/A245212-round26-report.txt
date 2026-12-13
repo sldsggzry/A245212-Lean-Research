@@ -1,0 +1,124 @@
+OEIS A245212 第二十六輪｜移除四質數解的高度例外
+
+一、結論與範圍
+
+仍未證完原猜想，也沒有反例。本輪把第二十五輪留下的四質數高度例外完整排除。
+對非二冪正整數解 n，令 r=ω(n) 為相異質因子個數（包括 2），K=2·6^r，
+B(r)=(2rK^r)^K。本輪在 Lean 證得
+    r≤4 ⇒ n≤B(r)，                              [four26]
+    r≤4 ⇒ τ(n)≤8·2592^8，                      [four_count26]
+    n>B(r) ⇒ r≥5。                             [giant_support26]
+這是高度界，不是證明 r≤4 就無解。當 r=4 時，B(4)=(8·2592^4)^2592
+仍然很大，沒有逐一檢查界內的全部 n。
+
+題面：https://oeis.org/A245212
+版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+沿用原定義。原命題僅引述，沒有把原猜想當成已證前提：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、為何不需要直接搜四個質數
+
+用 S=σ、P(n)=nτ(n)、F(n)=Σ_{d∣n}dτ(d)，原式為 F(n)+S(n)=2P(n)。
+若有 r≤4 而 n>B(r) 的非二冪解，前輪已證 r=4，且必有
+    n=p^(h−1)·x·q，x=2^k·ℓ^e，k>0，e 是正偶數，ℓ 為奇質數，
+    p 是質數，p∣h，q 是大於 p^h 的質數。
+令 y=p−1、w=h/p。第二十三輪的特殊等式（在此 t=2）給出
+    U=2P(x)−F(x)，δ=yU−F(x)，0<2U<S(x)，0<2δ<S(x)，
+    y∣2F(x)，2 y w δ = y S(x)−2F(x)。
+本輪只用這個關係和少數推論，已足夠得到矛盾，甚至不用驗 q 的質性。
+事實上，本輪的 Resonance23.three26 證得：只要 t=2，特殊等式的核心
+x 便至少有三種相異質因子，不以原式是否另有解為前提。
+
+三、先排除循環估計：共用的尺度引理
+
+容許一般 t≥2。取正整數 M 和 R，將三個量寫成整數式
+    M·2P(x)=AR，M F(x)=fR+u，M S(x)=cR−v，
+其中 A,c,u>0，0≤v≤u。這時
+    M U=JR−u，J=A−f；
+    M δ=DR−pu，D=yA−pf。
+因 U、δ 嚴格為正，J,D 都是正整數。代入 t y w δ=y S(x)−tF(x)，得
+    (t y w D−y c+t f)R=t y w p u−y v−t u。
+右端嚴格為正，故左端括號至少 1。
+
+如果 R≤2u，已足夠。否則 MU≥R/2，從 pU≤3P(x) 得 p≤3A。
+若 R≤2pu 也足夠。否則 Mδ≥R/2，從 twδ≤S(x) 得 tw≤2c。
+三種情形都推出
+    R≤18 A² c u。                               [scale26，Resonance23.use26]
+右端沒有 p 和 h。這使下文三個不同的 R 可由同一條不等式控制。
+
+四、指數和質數一起壓縮
+
+寫 X=2^(k+1)、N=ℓ^e、m=ℓ−1、C=S(ℓ^e)、D₀=F(ℓ^e)−P(ℓ^e)。
+由 S(x)>2x 得 ℓ<X，且
+    S(x)−U=[(k+1−ℓ)X+ℓ]D₀。
+左邊嚴格為正，故 s=k+1−ℓ≥0。進一步 U>0 推出 sD₀<C，
+    mℓD₀=(em−1)C+e+1，
+故 s(em−1)<mℓ。因 e≥2，有 s<m，進而 se≤ℓ。
+若 s=0，另有 X≤2e 且 e<X。                    [Bi26.start，spread，flat]
+
+分別取 R=X、N、XN，代入第三節的尺度引理，得到
+    X≤72(k+1)²(e+1)³N⁴，
+    N≤18(k+1)³(e+1)²ℓ^6 X⁴，
+    min(X,N)≤18(k+1)²(e+1)²ℓ^6[(k+1)+ℓ²(e+1)]。
+最後一式用到 XN 的誤差 u≤(k+1)X+ℓ²(e+1)N。
+                                             [Bi26.binary，oddOnly，joint]
+若 s=0，第二個界和 X≤2e、e<X 迫使 ℓ<7 且 e<32。
+若 s>0，有 k+1≤2ℓ、e+1≤ℓ，後者用到 e 偶、ℓ 奇。當 ℓ≥128 時，
+    min(X,N)≤144ℓ^13≤ℓ^15<2^ℓ≤X，
+所以 e≤14。再由第一個界得 2^ℓ≤ℓ^61，故 ℓ<560。
+上述指數與多項式的比較都以整數歸納驗證，沒有浮點對數。
+                                             [Bi26.edge，mid，bound]
+
+五、最後的有限核驗
+
+枚舉的是 (ℓ,e,s) 和 y，不是 n。故意把 ℓ 的質數條件放寬為奇數：
+    ℓ=3,5,…,559；
+    e=2,4,…,2L，若 ℓ≤6 則 L=15，若 ℓ≥128 則 L=7，
+    否則 L=⌊ℓ/2⌋；
+    s 的上限為 ⌊ℓ/e⌋，ℓ≤6 時下限為 0，否則下限為 1。
+還原 k=ℓ+s−1，計算正整數 M=m²、G=MF(x)、C'=MS(x)、
+T=M·2P(x)、U'=T−G。若 U'≤0 或 2U'≥C'，直接排除。
+否則從 0<2δ<S(x) 推出
+    ⌊G/U'⌋+1 ≤ y ≤ ⌊(2G+C')/(2U')⌋。
+對區間內每個 y，只檢查兩件必要條件：
+    y∣2G，2y(yU'−G)∣yC'−2G。
+連 y+1 是質數都不必假定。沒有任何 y 通過兩道整除。
+
+由獨立計數腳本 counts.py 統計，前綴共 103,427 組，其中 52,791 組進入
+y 區間，考慮 307,978 個 y，518 個通過第一道整除，通過第二道為 0。
+計數腳本不是證明的一部分。真正證明由 Lean 的 14 段 decide +kernel
+完成；14 段模組合計 44.790 秒，公理皆只用 propext。row26_sound、
+Resonance23.reject26 核對必要條件；complete26 核對每個真候選必被覆蓋；
+最後由 Bi26.impossible 和 giant_support26 接回原式。沒有把外部程序
+的結果或數字當作公理。
+
+六、尚缺什麼
+
+r=4 的高度例外消失了，不代表界內都解完；r≥5 也未排除。可優先試著
+不固定 t=2，把 y∣tF 和 t y w δ=y S−tF 聯用，以 y/gcd(y,F) 為步長
+同時篩 t。如果能消掉所有 t 下的兩質數核心，就不再需要尾塊為單質數。
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+
+獨立單檔 A245212Quartet26.lean，11,988 行，重編 4 分 15.765 秒，
+退出 0，無警告或錯誤。813 條 #print axioms 逐一核查，770 條只用
+propext、Classical.choice、Quot.sound；22 條只用 propext、Quot.sound；
+21 條只用 propext。14 個新增模組中的 51 條與獨立單檔對照一致。
+同版 Mathlib 專案下，在目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Quartet26.olean A245212Quartet26.lean
+或到解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。統計數字：python3 counts.py。
+
+核心定理公理原文：
+'OeisA245212.scale26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.use26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Bi26.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.complete26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Bi26.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.three26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.giant_support26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.four26' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.four_count26' depends on axioms: [propext, Classical.choice, Quot.sound]

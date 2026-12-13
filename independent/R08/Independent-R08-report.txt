@@ -1,0 +1,31 @@
+Independent-R08 | A245212 | 对消任意高阶后，3 处三列供应者的精确分类
+
+状态：B/C，一组无限子类排除及一般必要条件，非完整证明，也未发现反例。第 1、2 节的所有关键命题均经 Lean 实际编译。独立目录，旧线不动。
+n>0，T=τ，P=nT，S=σ，F=Σ_{d|n}dτ(d)。命中即 F+S=2P。p^e||n 表示精确块，h=e+1。
+
+1. 主结论
+对任意 3|n 的命中，以下两条等价（transfer3）：
+  A. 存在素因子 p≡2 mod 3 且 e_p 为奇数。
+  B. 至少出现以下三类之一：
+   (i) p≡1 mod 3 且 e_p≡1 mod 3；
+   (ii) p≡7 mod 9 且 e_p≡2 mod 3；
+   (iii) p≡2 mod 3，e_p 偶且 e_p≡1 mod 3。
+两类供应者不可能是同一块，p=3 自身不在 A 或 B 中。不要求其他块的指数长度同步。若没有 A，例如 n 为平方且 3|n，则对每个 p≠3，
+  e_p 不得≡1 mod 3；若 p≡7 mod 9 则 3|e_p。                                  (restricted3)
+因而若再结合原研究线已证的平方奇部为四次幂，平方 n 的每个奇 p≠3 的指数仅可为 0 或 8 mod 12，p≡7 mod 9 时只能为 0 mod 12。这一句是直接同余推论。
+对任意 q≥5 的素因子，若其余每个长度 h_p 都被 q 整除，则对每个 p|n 且 p≢1 mod q，必须 p^{h_p}≢1 mod q（active5）。相比 Independent-R03，允许出现任意多个 p≡1 mod q 的块，并未要求 q 是最大素数。
+
+2. 为什么需要高阶计算
+沿用 R03 的三列法。每块若 q|S_i，在 (v_q F_i, v_q S_i, v_q P_i) 三列同时减 v_q P_i，否则不减。三列剩余值均非负，至多一列正。各列相加，命中时最小总数至少两列相同。若 q|n 则 P 列为正，故 F 列有正贡献当且仅当 S 列也有正贡献。
+难点是 p≡1 mod q。在这种情形 S 列永无正贡献（no_S_one）：若 q|S_i，F_i 至少含与 P_i 同样高的 q 次幂，(p−1)F_i+S_i=pP_i 强制 v_q S_i=v_q P_i。
+若 q|h，设 w=p−1，a=v_q(h)。对奇素数 q，
+  2F_i ≡ h(h+1)−2 C(h,3) w            mod q^{a+1}。                              (charged_expansion)
+证明：对 k≥4，有 k<q^{k−2}，从而 v_q(k)≤k−3。由 k C(h,k)=h C(h−1,k−1)，知 v_q(C(h,k))+k−2≥a+1。因此 (1+w)^h 中 k≥4 的所有项都被 q^{a+1} w² 整除。保留三次项，并用 w S_i=p^h−1、w F_i+S_i=hp^h 和 q|S_i 即得。这里不是模 3 或模 9 直接比较：当 a 很大，先去掉任意多层共同的 q，才读出下一位。
+对 q≥5，3 是单位，三次项不贡献，2F_i≡h mod q^{a+1}，所以 F 列没有正剩余（reduced5、stable_F）。结合 R03 的非 1 类块，若 q 的其余块长度全部含 q，F 列总和为零，S 列亦必须为零，得 active5。
+对 q=3，令 w=3t，三次项不能丢：
+  2F_i ≡ h(1+t) mod 3^{a+1}。                                                    (reduced3)
+所以 h≡0 mod 3 时，F 列有正剩余恰当 t≡2 mod 3，即 p≡7 mod 9（exceptional_F）。其余 p≡1 mod 3 的块，则由 2F_i≡h(h+1) mod 3 直接计算。当 p≡−1 mod 3，e 奇会使 S 超额，e 偶则 S_i≡1 且 2F_i≡h+1 mod 3。p=3 仅贡献 P。逐项合并即为 classify3、transfer3 及 restricted3。
+该结论仍然只是命中的必要条件。A 与 B 同真或者同假绝非充分条件；没有避开所有 R14 伪阳性。特别是可以同时出现两种不同的供应者而不矛盾。下一步需要把这类约化后的单位信息跟乘积约束或不同素数之间的供应链相接，而非只追高某个固定模数。
+
+3. 核验
+Independent-R08.lean 独立文件 1280 行，沿用 Google Formal Conjectures 原整数 a 定义，公开目标原陈述仅作对照。Lean 4.33.1 + Mathlib 0df444a360eaa60ab8c11dca51a86af692955474；命令 lean -j1 -s 131072 Independent-R08.lean，退出码 0，零错误、零警告。83 次 #print axioms 包括复用的前置引理，82 次只有 propext、Classical.choice、Quot.sound，1 次只有 propext、Quot.sound。原始编译日志和公理输出另附。

@@ -1,0 +1,145 @@
+OEIS A245212 第二十四輪｜消去例外分支，得到所有候選的約數個數界
+
+一、結論
+
+完整猜想仍未證明，也沒有找到反例。這次解決了上一輪留下的界限問題：
+特殊質數仍可能存在，但不再需要把它排除，便可同時限制所有未知指數。
+令 n 是非二冪正整數解，r=ω(n) 為相異質數個數，K=2·6^r。
+本輪不分例外地證得
+    τ(n)² ≤ (2r K^r)^K，特別地 τ(n)≤2^(24^r)。
+    對每一個 p∣n，vₚ(n)+1≤2^(24^r)。
+                               [tau_square24，tau24，exponents24]
+另有所有正整數解都成立的
+    n ≤ τ(n)^[2(τ(n)−1)]，                                    [divisor_height24]
+因而非二冪解必須滿足
+    n ≤ 2^(2^(2·24^r))。                                      [tower24]
+對固定 r，原等價命題在 ω(n)≤r 成立，等價於只驗同範圍內
+n≤2^(2^(2·24^r)) 的部分。                                    [finite24]
+
+這比第十五輪的大型嵌套界公式簡短。它仍然太大，不是可行的直接搜尋上限。
+更關鍵的是 r 並不固定，所以沒有把全域問題化為一個有限集合。
+
+題面：https://oeis.org/A245212
+固定版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+沿用原定義。原命題僅引述，沒有當成已證前提：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、之前卡在哪裡
+
+用 S=σ、P(n)=nτ(n)、F(n)=Σ_{d∣n}dτ(d)，原式是 F(n)+S(n)=2P(n)。
+第二十三輪證明，對每個非平凡解，令 B(r)=(2r K^r)^K，必有以下至少一條：
+  1. n≤B(r)；
+  2. 有唯一特殊質數 p，n=p^(H−1) x z，各塊互質，z>1，t=τ(z)，
+     y=p−1，p∣H，2≤t<y，τ(n)≤2(p−2)H，且
+       p t(yH−1)F(x) + p y S(x) = 2 y² H t P(x)，
+       t F(x)<y S(x)。
+     還有 tτ(x)≤2(p−2)，p≤S(x)，H<2S(x)，2x<S(x)<4x。
+                                     [dichotomy23，Resonance23]
+這個特殊式不是假設原式有漏洞，而是若同時把大質數和大質數冪近似，
+整數主項恰好消成零時所必須滿足的條件。它不保證能構造出原式的解。
+問題是 H 可以非常大；把它放入右端再用右端限制 H，會造成循環。
+
+三、如何在不知道 p、H 的時候先限制 x
+
+本節只考慮特殊分支。寫 U=2P(x)−F(x)、δ=2 y P(x)−pF(x)。
+已證 y H t δ=p(y S(x)−t F(x))>0。因 t≥2 且 S(x)≤P(x)，有
+    Hδ ≤ yP(x)，又 H≥p，故 pU=2P(x)+δ≤3P(x)。
+先不求 p、H 的數值。視兩者為要依序查明的量，使用以下三階段：
+   p 還未知：0<2P(x)−F(x)，誤差乘 p 不超過 3P(x)。
+   p 已知，H 未知：0<2yP(x)−pF(x)，誤差乘 H 不超過 yP(x)。
+   p、H 都已知：使用第二節的特殊等式，誤差正好是 0。
+                                [Resonance23.start24，half24，final24]
+這三個情況都可寫成 G=2CP(x)−AF(x)−BS(x)≥0，對應 (A,B,C) 為
+    (1,0,1)，(p,0,y)，(pt(yH−1),py,y²Ht)。
+這裡 B 是係數而非高度界 B(r)。
+
+對每個階段，若質數 q 整除 2Cτ(x)，都有 B(q−1)<A。前兩個階段顯然；
+最後一個階段，q 必整除 2、y、H、t 或 τ(x)，故 q≤H。驗算即得
+    py(H−1)<pt(yH−1)。
+這條嚴格不等式是把第二十三輪的「主項消失」在這一層完全堵住的關鍵。
+                                     [Strict24，Resonance23.all_small24，higher24]
+
+四、精確控制每一步
+
+把 x 的質數分成三組：已知的整塊乘積 x₀、只記得底數的集合 s、其餘 u。
+令 R=∏_{i∈s}i、T=∏_{i∈s}(i−1)、hᵢ=vᵢ(x)+1、Yᵢ=i^hᵢ、aᵢ=(i−1)hᵢ−1，
+tᵤ=∏_{i∈u}hᵢ。截去每個 Yᵢ 公式中的 ±1，並把 u 的質數底數取遠端極限，
+得到整數主項係數
+    Z=A tᵤ R F(x₀)∏aᵢ + B R T S(x₀) − 2C x₀ τ(x) T²。
+若尚有質數未完成，Z 不可能為零。若 s 為空，因 u 非空且 F 的遠端近似
+嚴格小於真值，已足夠。否則若 Z=0，最大 q∈s 必整除 2Cτ(x)；
+前節 A>B(q−1) 使每個尾項的正向貢獻嚴格超過可能的負向貢獻。
+用已在 Lean 證成的有限乘積切線估計就得矛盾。               [State23.nozero24]
+
+設 r₀=ω(x)，L=2(r₀+2)τ(x)，V=LCx₀ T²。假設尚未完成的 Yᵢ 及 u 的
+質數本身都大於 V；若當前還要查明 p 或 H，也假設那個量大於 V。
+於是 m=V+1 是共同下界，且 mG≤4CP(x)。用 |Z|≥1、兩條有限乘積差估計，
+以及上一輪遠端誤差界，得到
+    m≤2(|s|+|u|+2)Cx₀τ(x)T²≤V，矛盾。                    [State23.step24]
+因此每次必定至少能做一項：
+  • 納入整個 i^eᵢ，代價至多是把 V 平方；
+  • 把 u 的一個質數移入 s，代價至多是把 V 立方；
+  • 查明 p≤V，令 C 從 1 變成 y，代價至多平方；
+  • 查明 H≤V，令 C 從 y 變成 y²Ht，代價至多四次方，因為 y,t≤H。
+每個質數各做一次立方和一次平方，後兩次階段改變合計至多 2·4=8。
+以剩餘動作總數作歸納，真正得到
+    x ≤ [2(r₀+2) τ(x)]^(8·6^r₀)。                          [Resonance23.cascade24]
+右端沒有 p 或 H，因此這次沒有循環使用待求的量。
+
+五、約數個數如何受控
+
+特殊分支 r₀+2≤r，故 9·8·6^r₀≤2·6^r=K。將上一式取九次方，用已證的
+    τ(x)^K ≤ K^(K r₀) x
+（逐質數由 (e+1)^K≤K^K p^e 相乘）就得到 x⁹≤B(r)x，即 x⁸≤B(r)。
+另一方面 x 是過剩數，所以 x≥8；p≤S(x)<4x、H<2S(x)<8x，故
+    τ(n)≤2(p−2)H≤64x²≤x⁴，因而 τ(n)²≤B(r)。              [Special23.square24]
+若是普通分支 n≤B(r)，直接從 τ(n)^K≤K^(Kr)n 得更強的
+    τ(n)≤2r K^(2r)，其平方也不超過 B(r)。                  [light_tau24]
+兩分支合併後已不需要任何特殊質數假設。再用 B(r)≤2^(2·24^r)
+就得到第一節的約數個數界。
+
+六、從約數個數到整體大小
+
+此處回到原方程。先令 L=2rτ(n)，x₀=1，尚未納入的質數集合為 s。
+每次都用只把底數取遠端極限、不截去任何活躍冪尾項的估計，得某 q∈s
+滿足 q≤L x₀。這個情形沒有主項消失例外。將整個 q^e 納入 x₀ 時，
+    L x₀ q^e ≤ (L x₀)^(e+1)。
+所以最後 L n ≤ L^τ(n)，因為所有 (e+1) 相乘恰好是 τ(n)。
+n=1 可直接處理；n>1 則利用 2r≤2^r≤τ(n)，得到 n≤τ(n)^[2(τ(n)−1)]。
+                                     [Block22.entire24，entire24，divisor_height24]
+代入前節的界，令 W=24^r，並用 2W≤2^W，終得 n≤2^(2^(2W))。
+
+七、缺口與核驗
+
+這處理的是所有可能解能有多大，不是證每個給定 r 的集合都為空。
+沒有得出 r 的絕對上限，亦沒有排掉特殊等式本身。下一個值得追的問題
+是：一旦特殊分支的 z 只含某個質數 q 的高次冪，能否直接用 q 及 q²
+的整除條件把 p^H 的上界降至 x 的小次多項式。
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+
+獨立單檔 A245212Hybrid24.lean，10,401 行，重編 3 分 8.070 秒，退出 0，
+無警告或錯誤。729 條 #print axioms 逐一核查，705 條只用 propext、
+Classical.choice、Quot.sound；18 條只用 propext、Quot.sound；6 條
+只用 propext。14 個新增模組的 46 條與獨立單檔對照一致。
+同版 Mathlib 專案下，在目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Hybrid24.olean A245212Hybrid24.lean
+或至解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.State23.step24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.cascade24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.eighth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Special23.square24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.light_tau24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.tau_square24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.tau24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.exponents24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.divisor_height24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.tower24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.bounded24' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.finite24' depends on axioms: [propext, Classical.choice, Quot.sound]

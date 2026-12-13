@@ -1,0 +1,119 @@
+OEIS A245212 第十六輪｜不限制任何質因子，能把漏掉的解壓到多小？
+
+結論：這輪拿掉了質因子種類數的限制，證明的是解的稀疏程度。
+沒有證明所有正整數解都是 2 的冪，也沒有找到反例。第十五輪的
+C(r) 是單個解的上界；這輪的截斷點是倒數和精度的上界，兩者不同。
+
+題面來源：https://oeis.org/A245212
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+原題如下（僅引述，未證，不當作前提）：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+一、這輪的定理
+
+令 H 為正整數解集，包含所有 2 的冪。令 J(n) 等於奇部的質因子總重數，
+即 2 的指數不計，其他質數的指數相加。例如 J(2⁹·3²·5)=3。令
+    w(n)=2^J(n)/n，  B_j=6·8^j+1，  X_j=2^[3j(j+2)]。
+
+以下每項都在 Lean 中對任意有限 A⊆H 證明，不預設整體收斂性。
+  1. ∑_{n∈A} w(n) ≤154/3。                                  weighted_mass16
+  2. 若每個 n 都有質因子超過 B_j，則加權和 ≤112/(3·2^j)。     prime_tail16
+  3. 若每個 J(n)≥r，則 ∑_{n∈A}1/n ≤154/(3·2^r)。              multiplicity_tail16
+  4. 若每個 n>X_j，則 ∑_{n∈A}1/n ≤308/(3·2^j)。               uniform_tail16
+  5. 若每個 n>2^[3(k+7)(k+9)]，則 ∑_{n∈A}1/n <2^(−k)。       reciprocal_tail16
+  6. 若每個 n≤X，且 X≥2^[3j(j+2)+j]，則 |A|·2^j≤104X。         count16
+
+這些定理不限制質數、指數、總重數或相異質因子數。由非負級數的有限部分和
+界，解的倒數和收斂，第 5 條給出可計算的截斷誤差；第 6 條意味解自然密度為
+零，而且比任意固定負次對數還稀疏。上述級數及漸近敘述是有限不等式的數學
+推論，Lean 直接核驗的是有理數有限和與整數計數界，不另假設無窮和有值。
+
+二、為何能從原方程省下一個質數
+
+用舊記號 P=nτ(n)，F=Σ_{d|n}dτ(d)，S=σ(n)。原方程等價於 F+S=2P，
+三個函數都具積性。固定 b>0 和 e>0，只問與 b 互質的質數 p。若 n=p^e b，
+將方程除以 p^e，得
+    [F(p^e)/p^e]F(b)+[S(p^e)/p^e]S(b)=2(e+1)P(b)。
+左邊兩個括號都是具有正係數、含非零負次方項的 1/p 多項式，隨 p 嚴格
+下降。右邊不變。因此每一對 (b,e) 最多只有一個可行的 p。Lean 以整數
+交叉相乘和歸納證明嚴格性，沒有用微分。見 coordinate_strict16、base_unique16。
+
+令 L≥1，考慮 p>6L+1。每個可行的 n=p^e b 有
+    w(n)=(2/p)^e w(b) ≤ [1/(3L+1)]^e w(b)。
+固定 b 後，解對應的 e 互異。用等比級數，全部權重至多 w(b)/(3L)。
+這裡不能省掉上一段的唯一性，否則同一個 e 仍可能有很多 p。見 ray_mass16。
+
+三、光滑數的權重
+
+若某個質數集合上所有光滑數的任意有限子集權重和都 ≤C，再放入一個質數 p，
+成本至多乘上 1/(1−w(p))。證明可在有限集合內完成：取整體最大元素為上限，
+補齊上限內的光滑數，再把其中 p 的倍數一一除 p，得到原集合的子集。
+故總和 T ≤ C+w(p)T。若 p 是合數，新增 p 並不會放入任何新質數。
+
+先放入 2、3、5、7，成本乘積為 2·3·(5/3)·(7/5)=14。之後每由 6u+1
+推到 6(u+1)+1，只需把 6u+5、6u+7 兩個位置當成可能的質數。即使兩者
+都是質數，也只多乘 (6u+7)/(6u+3)。直接展開驗證
+    u²(6u+7)³ ≤ (u+1)²(6u+3)³。
+所以截到 6K+1，總權重三次方 ≤14³K²。代入 K=8^j，得到任意 B_j 光滑數
+的有限集合權重和 ≤14·4^j。見 Bank16.peel、pair_cube16、smooth_mass16。
+
+四、合併與截斷
+
+把最大質因子位於 (B_j,B_{j+1}] 的解放在第 j 層，去掉一個大於 B_j
+的完整質數冪 p^e，餘因子 b 必是 B_{j+1} 光滑數。每個解至少被計到一次；
+允許正權重重複計入，仍是上界。用第二、三節，
+    第 j 層權重 ≤14·4^(j+1)/(3·8^j)=(56/3)·2^(−j)。
+有限多層相加，從第 j 層起的權重 ≤(112/3)·2^(−j)；加回 7 光滑數的 14，
+就是 154/3。這一步不依賴第十五輪。
+
+用第十五輪可以先得到較弱的 cap_tail16：若非平凡解大於 C(r)，相異質因子
+至少 r+1 種，故 J≥r，直接套第 3 條即可。但無需使用那個巨大上界。
+要證第 4 條，對 n>X_j 分三類：
+  (i) 有質因子>B_j：用第 2 條和 1/n≤w(n)，倒數和 ≤(112/3)·2^(−j)。
+  (ii) B_j 光滑，J≥j：第 3 條給出 ≤(154/3)·2^(−j)。
+  (iii) B_j 光滑，J<j：若 2 的指數小於 3j，則
+       n≤2^(3j)·B_j^j≤2^(3j)·8^[(j+1)j]=X_j，矛盾。
+       所以必能除以 2^(3j)。除完後仍為互異的 B_j 光滑數，不必再是解。
+       套光滑數權重界，再乘 2^(−3j)，得到 ≤14·2^(−j)。
+相加即 308/(3·2^j)。取 j=k+7 可得第 5 條。第 6 條只需把 X_j 以前的數全算
+進去，之後每個 n≤X 的解貢獻至少 1/X，故計數 ≤ X_j + (308/3)X/2^j。
+
+五、離完整猜想還差什麼
+
+所有 2 的冪的倒數和剛好為 2。因此原猜想等價於 H 的倒數和恰等於 2。
+這輪能把它的近似誤差任意壓小，但「可計算到任意精度」並不等於「能判
+精確等號」。超大的孤立解 n 只增加 1/n，比上述誤差小得多。即使只有
+一個反例，所有這些上界也未必排除它。欠缺的是一個把局部命中放大為大量
+命中的機制，或能逐個排除剩餘候選的算術矛盾。總重數及質因子數仍未有
+絕對上界，沒有把有限搜索的結果當作整體證明。
+
+六、驗證
+
+獨立檔 A245212Support16.lean 保留原 a 定義和所需的舊引理，僅依賴 Mathlib，
+不依賴舊輪的大型分片證書。2,786 行、156 個定理皆有 #print axioms。
+本輪 9 個新模組、38 個新定理亦逐一實編；獨立重編 25.084 秒，退出 0，
+零警告。全部 156 條中，152 條用標準三公理，2 條用 propext、Quot.sound，
+2 條只用 propext。無超出允許的公理。
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+同版 Mathlib 專案下，將單檔放在子目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Support16.olean A245212Support16.lean
+另可解壓 ZIP，在根目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+預設重建獨立檔；若另要核對模組版，執行 lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.base_unique16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.smooth_mass16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.ray_mass16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.shell16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.prime_tail16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.weighted_mass16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.multiplicity_tail16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.cap_tail16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.uniform_tail16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.reciprocal_tail16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.count16' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,101 @@
+OEIS A245212 第二十七輪｜不再固定尾塊，排除所有雙質數核心
+
+一、結論
+
+原猜想仍未證明，也沒有新反例。這次解決的並非某個固定指數排列，
+而是第二十三輪特殊等式的整個雙質數核心分支。
+
+記 S=σ，P(n)=nτ(n)，F(n)=Σ_{d∣n}dτ(d)。設 p 為質數、p∣h、h>0，
+x>0、p 與 x 互質、t≥2、y=p−1。若
+    p t(yh−1)F(x)+p y S(x)=2 y² h t P(x)，t F(x)<y S(x)，
+則必有 ω(x)≥3。                                      [Resonance23.support27]
+t 是任意整數，沒有預設上限，也不要求它是任何數的約數個數。這比
+第二十六輪只處理 t=2 更強。
+
+對原猜想，令 n 是非二冪解，r=ω(n) 計相異質數，K=2·6^r，B(r)=(2rK^r)^K。
+前輪已證若 n>B(r)，必有上述特殊等式，且 n=p^(h−1)xz，三塊互質，
+z>1、t=τ(z)，z 要麼是質數，要麼至少有兩個相異質因子。
+現在 ω(z)+4≤r，因此當 r=5 且 n>B(r) 時，必有
+    n=p^(h−1) x q，ω(x)=3，q 是質數，q>p^h，v_q(n)=1。     [five27]
+特別地，若 r≤5 且每個奇質因子在 n 中至少出現兩次，則 n≤B(r)。
+                                                         [no_single27]
+這些限制僅針對超過高度界的解，並未排除一般的五質數解。
+
+題面：https://oeis.org/A245212
+版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+原命題僅引述，沒有將原猜想當作已證前提：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、放開 t 造成什麼變化
+
+只需反證 ω(x)=2，因為更少的相異質因子已排除。從 a(x)<S(x) 及奇雙質數
+嚴格不等式，必有 x=2^k ℓ^e，ℓ 為奇質數，k,e>0。這次 e 甚至可以是 1。
+令 w=h/p，U=2P(x)−F(x)，δ=yU−F(x)。特殊等式仍給出
+    0<2U<S(x)，0<2δ<S(x)，y∣tF(x)，
+    y S(x)=t[F(x)+y w δ]。
+最後一式是真正讓 t 不必先固定的原因。
+
+三、先壓縮三個變數
+
+第二十六輪的共用尺度引理已容許 t≥2。將 X=2^(k+1)、N=ℓ^e、XN 分別
+當作尺度，得到
+    X≤72(k+1)²(e+1)³N⁴，
+    N≤18(k+1)³(e+1)²ℓ^6 X⁴，
+    min(X,N)≤18(k+1)²(e+1)²ℓ^6[(k+1)+ℓ²(e+1)]。
+令 s=k+1−ℓ。仍有 s≥0、se≤ℓ。要注意 e=1 不能沿用前輪的
+s<ℓ−1；直接以 F(ℓ)−P(ℓ)=1 和 S(ℓ)=ℓ+1，得 s<ℓ+1 即可。
+當 s=0，仍有 ℓ<7、e<32。當 s>0，k+1≤2ℓ、e+1≤2ℓ。
+若 ℓ≥128，第三個尺度界給出
+    min(X,N)≤864ℓ^13≤ℓ^15<2^ℓ≤X，
+因而 e≤15。第一式再給 2^ℓ≤ℓ^65，所以 ℓ<608。
+還可對每一對 ℓ,e 先用 2^ℓ≤288ℓ²(e+1)³N⁴ 整列排除。
+                                 [Duo27.spread，edge，bound，filter]
+
+四、不預設 t 上限的整除檢查
+
+令 M=(ℓ−1)²、G=M F(x)、C=M S(x)、U'=M U、δ'=yU'−G。
+只取 0<2U'<C 的前綴，然後
+    ⌊G/U'⌋+1 ≤ y ≤ ⌊(2G+C)/(2U')⌋。
+已知 y∣tG，所以 g=y/gcd(y,G) 必整除 t。由 w≥1，還有
+    t≤⌊y C/(G+yδ')⌋。
+從 g 的正倍數開始，略去 1，至上述上限為止。若 t 真有效，必須
+    t y δ'∣ y C−t G。
+最後這一條就排除了全部候選。g 的整除由 primitive18 證出，步長、
+上下界及末式分別由 stride27、test27_sound、row27_sound、
+Resonance23.reject27 回接。Duo27 的完備枚舉涵蓋所有 3 至 607 的奇數
+ℓ，連合數都沒有事先刪掉。
+
+獨立計數腳本 counts.py 算出，整列篩後有 47,875 組三元前綴，25,723 組
+通過 U' 條件，考慮 457,423 個 y、19,312 個 t，最後通過 0 個。
+這些計數不是公理，也不取代形式化證明。Lean 實際用 24 段
+decide +kernel，執行 1 分 14.762 秒，24 段皆僅依賴 propext。
+由 complete27 串聯範圍及檢查器，再由 Duo27.impossible 排除任意 t。
+
+五、剩餘問題
+
+還沒有消除 ω(x)≥3 的特殊分支，亦沒有證明 B(r) 以內不存在解。下一步
+轉回原式本身，嘗試對所有奇數、恰三種質因子、任意指數直接證明無解，
+不靠閾值以上的附加條件。
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+
+獨立單檔 A245212Duo27.lean，12,864 行，重編 6 分 55.956 秒，
+退出 0，無警告或錯誤。874 條 #print axioms 逐一核查，805 條只用
+propext、Classical.choice、Quot.sound；24 條只用 propext、Quot.sound；
+45 條只用 propext。12 個新增模組中的 61 條與獨立單檔對照一致。
+同版 Mathlib 專案下，在目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Duo27.olean A245212Duo27.lean
+或到解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。統計數字：python3 counts.py。
+
+核心定理公理原文：
+'OeisA245212.Duo27.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.complete27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Duo27.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.support27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.giant_shape27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.five27' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.no_single27' depends on axioms: [propext, Classical.choice, Quot.sound]

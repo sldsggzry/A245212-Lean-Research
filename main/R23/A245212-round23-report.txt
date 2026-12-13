@@ -1,0 +1,143 @@
+OEIS A245212 第二十三輪｜把底數也消掉，分出唯一可能的例外質數
+
+一、結論
+
+猜想仍未證完，沒有找到反例。本輪的界不再直接依賴 rad(n)。令 n 為非二冪
+的正整數解、r=ω(n)、K=2·6^r、B(r)=(2r K^r)^K。下列結論已經形式化：
+    若 n>B(r)，則 r≥4，且有唯一的特殊質數 p。                [dichotomy23]
+這是條件句，不是說所有解都已小於 B(r)，亦不主張小於界的候選皆被排除。
+第十五輪仍有適用所有分支、但大得多的種類數上界。
+
+對這唯一的 p，寫 H=vₚ(n)+1。必要條件為
+  • p∣H，2^(r−2)+2≤p≤H；
+  • τ(n)≤2(p−2)H；
+  • 其餘每種質數 q 的 v_q(n)+1≤p−2；
+  • 存在互質分拆 n=p^(H−1) x z，z>1，t=τ(z)，x 還必須滿足下一節的
+    精確輔助等式。                                       [Special23，giants23]
+「特殊」包含該等式，不是只看 p∣H。以上唯一性僅指質數，不指 x,z 的分拆。
+
+反過來，倘若每個滿足 p∣(vₚ(n)+1) 的質因子都有 vₚ(n)+1<2^(r−2)+2，
+就可以肯定 n≤B(r)≤2^(2·24^r)。                            [bound23，short23]
+r=3 無條件適用 B(3)。                                     [three23]
+這些上界適合作為理論控制，不適合直接枚舉到終點。
+
+題面：https://oeis.org/A245212
+固定版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+原始定義保持不變。原題僅引述，未當作前提：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、例外質數受到甚麼限制
+
+寫 S=σ，P(m)=mτ(m)，F(m)=Σ_{d∣m}dτ(d)，a(m)=2P(m)−F(m)。
+在本節省去自變數 x，記 y=p−1，U=a(x)，δ=yU−F=2yP−pF。
+特殊質數必須滿足
+    p t(yH−1)F + p y S = 2P y² H t，且 t F < y S。            [Resonance23]
+把第一式重排為
+    y H t δ=p(y S−t F)>0。
+因此 δ>0，pF<2yP。用先前已證的 S P²≤x F²，即得 p τ(x) S<2y F。
+再乘 t，由 t F<y S，得到 p t τ(x)<2y²，亦即
+    t τ(x) < 2(p−2)+2/p，故 t τ(x)≤2(p−2)。                 [Resonance23.small]
+這個界乘 H 即為第一節的 τ(n) 上界。除 p 以外還有 r−1 種質數，
+故 2^(r−1)≤τ(n)/H；若另選 q，還有 τ(n)/H≥2(v_q(n)+1)。
+這便推出第一節的指數分離，也使第二個特殊質數不可能存在。
+
+等式還能整除化。由 p∣H 寫 H=pw；又有 y∣tF，故 d=tδ/y 是正整數。
+這時
+    S−tU=(wy−1)d，p S−2tP=(H y−1)d，tF=y(tU−d)，wy d<S。
+所以 p≤S，H<2S，0<U<S/t。其實還有 2x<S(x)<4x，且 x 至少含兩種
+相異質數。上界用 F<2P 與 S P²≤xF²，下界用 U<S(x) 及真因子缺口。
+因此原支撐至少有 x 內兩種、p 和 z 內一種，共四種。
+                            [Resonance23.algebra，values，support，abundant]
+
+三、怎麼把未知的質數底數也納入上界
+
+對 n 寫三部分：x 是已完全納入的質數冪；s 是已認得底數、但尚未保留
+尾項 ±1 的質數；u 是連底數也暫時略去的質數，其乘積冪為 z，t=τ(z)。
+這只是數學證明中的分組，並非把原式改成較弱的猜想。
+對 i∈s，設 hᵢ=vᵢ(n)+1，Yᵢ=i^hᵢ，bᵢ=i−1，aᵢ=bᵢ hᵢ−1。
+記 R=∏_{i∈s}i，T=∏_{i∈s}bᵢ，令
+    K₀=R F(x)，N₀=R T S(x)，D₀=2x τ(n) T²。
+全部替換後的整數主項係數是
+    Z=t K₀∏aᵢ + N₀ − D₀。
+若 u 為空，此為前一輪的精確截尾，非空 s 時已證 Z≠0。若 u 非空，
+將其遠端近似 (F(z),S(z)) 換回真值時，至少 F(z)>zτ(z) 嚴格增加。
+所以若 Z=0，單獨恢復 s 的 ±1 尾項時，兩個乘積的和必須嚴格下降。
+
+按前一輪的乘積切線估計，這需要
+    Σ_{i∈s} (t K₀∏_{j≠i}aⱼ − N₀)∏_{j≠i}Yⱼ < 0。
+因而 s 非空，且至少一個 i>t≥2。對 Q=max s 模 Q，可得 Q∣t τ(x)∏hᵢ。
+Q∣t 與 i>t 矛盾；Q∣τ(x) 時所有項為正。若 Q∣hⱼ，則 j 以外的
+每項括號皆至少 N₀，因為 t≥2。若 j 那項負，任一 i≠j 便有 hᵢ<j，
+故 Yⱼ≥2Yᵢ（用 j^Q≥Q^j），一個正項已足抵過全部負項。
+於是 s 只能是單元素 {p}；此時 Z=0 和嚴格下降，恰是第二節兩式。
+                                   [Block22.bad23，State23.singleton，separate]
+
+若 Z≠0，令 M 為 s 中各 Yᵢ、u 中各質數本身的共同下界。遠端部分有
+    M(S(z)−z)≤|u| S(z)，M(F(z)−zτ(z))≤|u| F(z)。
+第一式對質數冪用 q(S(q^e)−q^e)=S(q^e)−1，再以積性合併；
+第二式用 F(z)≤τ(z)S(z)。加上前輪對 ±1 的乘積差估計，因 |Z|≥1，
+得到 M≤(|s|+|u|)D₀。
+                                 [tailS23，tailF23，State23.far_bound，min]
+
+四、只剩兩種操作
+
+令 V=2r τ(n) x T²。除非已有特殊質數，否則未完成時必有以下其中一種：
+  1. 存在 i∈s，Yᵢ≤V。把 i 的完整質數冪納入 x，新 V 至多是舊 V 的平方。
+  2. 存在 q∈u，q≤V。把 q 移進 s，新 V 乘 (q−1)²，至多是舊 V 的立方。
+每個質數恰經過一次立方、一次平方。由 x=1、s=∅ 起步，以 |s|+2|u|
+作歸納量，而非直覺假設過程終止，便得
+    n≤(2rτ(n))^(6^r)。                                  [State23.cascade，cascade23]
+對每個 q^e∥n，以 K=2·6^r，先前的 (e+1)^K≤K^K q^e 相乘得 τ(n)^K≤K^(Kr)n。
+將 n 的界平方即可消去 τ(n)，得到 B(r)。由 2r≤2^r 和 K≤2^(3r+1)，
+得到 B(r)≤2^(2·24^r)。                                 [bound23，cap_bound23]
+
+五、輔助方程的外部搜索
+
+這一節不是 Lean 核驗，也沒有把結果作為任何定理的前提。
+對 2≤x≤10,000,000 精確分解、計算 F,S,P。要求 0<U<S/2；
+對偶數 y=p−1，用 δ>0、δ<S/2 及 p≤S 得
+    ⌊F/U⌋+1≤y≤min(⌊(F+⌊(S−1)/2⌋)/U⌋, S−1)。
+逐一驗 p 為與 x 互質的質數。t 必為 y/gcd(y,F) 的倍數；
+由 w=(y S−tF)/(tyδ)≥1，還有 2≤t≤⌊yS/(F+yδ)⌋。
+共 50,092 個 x 通過 U 條件，488 對 (x,p) 通過上述非空區間及基本篩，
+947 組 t 進入最後的整除檢查。沒有一組使 w 成為正整數。這是 x 的上限，
+不是 n 的上限。即便找到輔助等式的解，也仍須驗證實際 z 和原方程。
+另附對一次方末質數的探針；不將該輔助輸出作為正式結論。
+
+六、剩餘問題
+
+要拿掉條件，還得處理第二節的輔助方程。即使能完全排除特殊分支，
+也只會讓所有解落在 B(ω(n)) 之下，並不等於原猜想。下一步可將 p 和 H
+本身也當作兩個待確定的量，利用 δ>0 先逼近 F(x) 的單項乘積，再把
+第二節等式當有固定正係數的雙乘積處理，避免循環地用 H 來限制 H。
+
+七、驗證
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+
+獨立單檔 A245212Cascade23.lean，9,441 行，重編 2 分 53.778 秒，退出 0，
+無警告或錯誤。683 條 #print axioms 逐一核查，660 條只用 propext、
+Classical.choice、Quot.sound；18 條只用 propext、Quot.sound；5 條
+只用 propext。14 個新增模組的 58 條與獨立單檔對照一致。
+同版 Mathlib 專案下，在目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Cascade23.olean A245212Cascade23.lean
+或到解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。
+外部搜索：bash external/run_probe.sh。另用 g++ -O2 -std=c++20
+-fsanitize=undefined -fno-sanitize-recover=all 編譯同一原始碼，執行上限
+10000000，輸出與上述 -O3 逐位相同。兩份原始輸出均附於 external/。
+
+核心定理公理原文：
+'OeisA245212.State23.move' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.State23.cascade' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.cascade23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.bound23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.cap_bound23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.algebra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.abundant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.dichotomy23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.giants23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.short23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.three23' depends on axioms: [propext, Classical.choice, Quot.sound]

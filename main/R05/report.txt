@@ -1,0 +1,172 @@
+OEIS A245212｜第五輪：不固定指數的高度界，以及六因子情形
+
+結果
+未證出原猜想，也未得到 Ω(m) 的絕對上界。n=2^k m，m>1 為奇數。
+對任何可能的反例，這一輪在 Lean 4 證出：
+
+  1. σ(n)<4n。這是只針對解的絕對上界。
+  2. 若固定質數 p 和與 p 互質的底數 x，p^e x 在兩個不同的非負整數 e
+     上滿足等式，必有 p=2、x=1。這排除了舊定理留下的整條射線都成立的
+     例外，純 2 冪除外。
+  3. 不再固定指數。任給允許的最大質數 B，所有質因數都 ≤B 的非平凡解
+     都有同一個顯式可計算的 n 上界。更精細的版本只用根基 rad(n)
+     和相異質數個數 ω(n)，詳見第二節。
+  4. 若 Ω(m)=6，必為 m=p²q²rs，四個奇質數兩兩不同，r≡s≡1 (mod 4)，
+     且 12≤k≤616。k≤11 或 k≥617 時已證 Ω(m)≥7。中間 605 個 k
+     沒有全數排除。平方奇部仍沿用第四輪 Ω(m)≥16。
+
+Ω 計重數，ω 不計重數。以下稱「非平凡解」是指正整數 n 滿足 a(n)=σ(n)
+且 n 不是 2 的冪。所有關於它的敘述都是必要條件，不宣稱存在反例。
+
+題面
+第四輪 157,327 位元組完整保留為檔案前綴，上游定義 a 逐字未動。
+原命題如下，沒有把未證的逆向宣告成可供使用的定理：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+上游：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+一、成長估計為何還不夠
+
+記 P(n)=nτ(n)，F(n)=Σ_{d|n}dτ(d)，S(n)=σ(n)，D=a−S=2P−F−S。
+三個函數 P、F、S 都是積性函數。對質數冪 q^e，
+    P(q^e)+(e+1)S(q^e) ≤ 2F(q^e)。
+從 e 到 e+1，右減左的差恰增加 P(q^e)−S(q^e)≥0。乘上 P，再用
+(F−P)²≥0，就得到 S P² ≤ nF²；此式可按互質因子相乘，故對所有
+n≥1 都成立。解滿足 F=2P−S<2P，因此 S<4n。
+Lean：fp5_average、abundancy_square5、solution_abundancy5。
+
+於是解必有 0<2−F/P=S/P<4/τ。τ 愈大，要求 F/P 愈靠近 2，但這還
+不排除等號。例：m=3^e·5^e，e≥1，Ω(m)=2e 任意大。舊定理
+odd_two_prime_strict 給 D(m)>0；negative_small_primes 給 D(2⁴m)<0。
+這只說明不能由因子多直接推出所有 k 同號，絕不表示兩個符號之間一定取零。
+
+二、任意互質分割上的整數缺口
+
+令 n=xb 為非平凡解，gcd(x,b)=1，b>1。寫
+    r=rad(b)=∏_{p|b}p，t=∏_{p|b}(p−1)，s=ω(b)，
+    J=rP(b)−tF(b)，Δ=rF(x)−2tP(x)。
+關鍵定理 no_resonance：任何這樣的分割都滿足 Δ≠0。
+這個缺口對整個剩餘質數集合成立，不用預設指數或分模式猜測。
+
+證明要點：
+  • 由 E_nonneg 和 φ(b)r=bt 得 J≥(r−t)S(b)。由解方程得
+       Δ P(b) = F(x)J − tS(x)S(b)。                         (1)
+  • 取 p 為 b 的最大質因數。若 Δ=0 且 p 為奇數，p|r 卻不整除 2tx，
+    因此 p|τ(x)。這迫使 x 某質數冪 q^e 有 e≥p−1。局部遞推給
+    F(q^e)>eS(q^e)，其餘區塊 F≥S，故 F(x)>(p−1)S(x)。
+    若 p=2，則 b 是 2 冪，x 必須大於 1，所以同一嚴格不等式也成立。
+  • (p−1)(r−t)≥t。合併上兩點，(1) 右端嚴格為正，與 Δ=0 矛盾。
+Lean：tau_prime_forces_ratio、rem5_lower、rad5_prime、rem5_identity、
+no_resonance。相同整除技巧也給 two_solutions_only_dyadic 及
+nonzero_prime_obstruction：非平凡解 p^e x 的 p^e≤|F(x)−(p−1)S(x)|。
+
+三、由缺口得到有限上界
+
+若 b 的每個質數指數 e 都滿足 e+1≥d，則
+    dS(b)≤2P(b)，0≤dJ≤s rP(b)。
+單個質數冪時 J=S，且 σ(p^e)<2p^e；互質乘積時
+    J(uv)=J(u)rad(v)P(v)+t(u)F(u)J(v)，
+其中 t(u)F(u)≤rad(u)P(u)，所以誤差可相加。這是 thick5_bounds。
+式 (1) 的整數 Δ 非零，取絕對值並用上式，得到
+    d ≤ (s+2)rF(x) < 2(s+2)r x²。
+末步是因 F(x)F(b)<2P(x)P(b)，F(b)≥P(b)，且 τ(x)≤x。
+所以至少有一個 p|b 的指數滿足
+    e_p+1 < 2(ω(b)+2)rad(b)x²。                            (2)
+Lean：thick5_ceiling、factor_f5、small_exponent5。
+
+假設 rad(b)≤R、ω(b)≤s、x≤z。從 b 抽出 (2) 保證的整個 p^e 併入 x，
+剩餘質數個數減一。令
+    T(R,0,z)=z，
+    T(R,s+1,z)=T(R,s,z·R^{2(s+3)Rz²})。
+反覆抽取即得 n≤T(R,s,z)。從 x=1、b=n 開始，
+    n≤T(rad(n),ω(n),1)。
+若所有質因數都 ≤B，則更粗的統一上界是
+    n≤T((B+1)^{B+1},B+1,1)。
+Lean：smoothCap5、smoothCap5_step、radical_height5、bounded_primes_height5。
+
+這和第四輪互補：上一輪固定指數模式、質數可變；這一輪限制質數、
+允許指數任意。遞迴界增長極快，主要價值是證明有限性，不能當成可實跑
+的枚舉上限。當質數和指數模式一起變時，r 與 s 都可能變大。還缺的是
+不依賴它們的估計或直接排除 Δ≠0 時的整數解。
+
+四、六因子核驗的實際範圍
+
+由 W≥R、single_supply 和平方情形舊下界，Ω=6 的非平方奇部需要
+兩個 2 mod 4 的指數及奇指數；把總和 6 代入只留 (2,2,1,1)。
+此時 W=R=2，兩個一次方質數都為 1 mod 4。六種由小到大的排列均已
+處理。第四輪 fixed_pattern_cutoff 套用 T=36、N=4、H=618，
+本輪由 Lean 核驗 h=k+1<618 的兩個數值前提，得 k≤616。
+低段逐一核驗 k=0…11。沒有給質數或 n 另設截斷。
+Lean：six_shape5、four_no_hit5、exclude2211_ends5、six_valuation5、
+seven_outside5。
+
+按質數大小排序為 x<y<z<w，在每個前綴用第四輪的
+    (下一質數−1)·gap ≤ 尚餘相異質數個數·G
+控制 x、y，前兩項固定後直接用 mid_bounds 控制 z，再用 rChoice_eq
+唯一確定 w 的候選。rGood 只排除部分合數，不會誤刪質數。以下是
+獨立統計，證明本身由六個 cert…_low5 的 Lean 內核歸約完成。
+
+     指數順序   x 奇數格   y 奇數格   z 奇數格   最終代入
+       2211        160       1438      80643      25361
+       2121        160       1438      37163      12012
+       2112        160       1438      40518      13130
+       1221        160       1314      42138      13626
+       1212        160       1314      46415      15018
+       1122        160       1314      25295       8481
+       合計        960       8256     272172      87628
+
+五、每多一個質因數要付出多少
+
+同一範圍 h=1…12、同一篩法，從 (2,2,1) 多加一個新的一次方質數：
+  • 倒數第二層原始奇數格：2,979 → 272,172，約 91.36 倍。
+  • 最後代入：1,208 → 87,628，約 72.54 倍。
+這不是固定倍率。若只是把現有指數加一，變數個數根本沒增加；
+即使增加相異質數，倍率也強烈依賴前綴的 gap。
+
+完整高度估算另計，不納入 Lean 已核驗範圍。第四輪 (2,2,1) 在
+h=1…261 有 225,854 個倒數第二層奇數格。對 (2,2,1,1) 的 h=1…617，
+即使在 x、y 加上一次方質數須為 1 mod 4 的規則，並加上 y 下限和
+後續高度剪枝，倒數第二層各區間內仍合計 234,658,988,632 個奇數格。
+這個數是按區間端點計算的寬度，未逐格核驗，不是反例數，也不是所有
+演算法的工作量下界。單是順序 2112、h=130、x=89、y=349801，
+就有 19,416,202,511 < z ≤ 77,648,030,026，含 29,115,913,757 個奇數。
+
+附帶計數程式中的高度剪枝：令 u=36x^a，Y 為 y 上界，b,c,d 依次為
+y,z,w 的正指數。取 u₂=uY^b，u₃=u₂(4hu₂+1)^c，u₄=u₃(2hu₃+1)^d。
+若 4u₄<2^h，則 gap_step_bound 先後適用於 z 與 w，總量至多 u₄，
+和 finish_bound 矛盾。計數程式只統計寬度，未被 Lean 引用。
+
+理論上每個固定的有限 Ω 只有有限個指數排列。每個排列由第四輪的高度界
+和逐層質數上界降成有限問題，所以不存在已證的「最多只能走到幾因子」。
+實際上目前只全數排到 Ω=5，Ω=6 的中間區間尚需更好的整除篩或不同論證。
+多跑幾個固定層數本身也無法證明對所有 Ω 的原命題。
+
+六、重現與可信範圍
+
+Lean 4.33.1；Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+在相同 Mathlib 環境執行：
+    lake env lean -j2 -s 131072 -o A245212Round5.olean A245212Round5.lean
+可選的 Python 計數程式只用標準庫，和所有 Lean 證明獨立。
+整檔編譯 exit code 0，無警告。285 個定理（新增 48 個）逐條執行 #print axioms。
+完整原文另附。各種依賴組合：
+  216 條：[propext, Classical.choice, Quot.sound]
+  59 條：[propext]
+  10 條：[propext, Quot.sound]
+
+代表性原文：
+'OeisA245212.two_solutions_only_dyadic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.nonzero_prime_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.no_resonance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.small_exponent5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.radical_height5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.bounded_primes_height5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.solution_abundancy5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.cert2211_low5' depends on axioms: [propext]
+'OeisA245212.cert2121_low5' depends on axioms: [propext]
+'OeisA245212.cert2112_low5' depends on axioms: [propext]
+'OeisA245212.cert1221_low5' depends on axioms: [propext]
+'OeisA245212.cert1212_low5' depends on axioms: [propext]
+'OeisA245212.cert1122_low5' depends on axioms: [propext]
+'OeisA245212.six_shape5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_valuation5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.seven_outside5' depends on axioms: [propext, Classical.choice, Quot.sound]

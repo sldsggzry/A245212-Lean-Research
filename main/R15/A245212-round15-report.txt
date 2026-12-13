@@ -1,0 +1,214 @@
+OEIS A245212｜第十五輪：只固定相異質因子數，就能給出有效上界
+
+一、證明了什麼
+
+設 ω(n) 是構成 n 的相異質數種數，不計重數。例如 ω(2¹⁰⁰·3²·5)=3。
+
+定理。對任意給定的非負整數 r，存在顯式可計算的自然數 C(r)，使得
+    n>0，a(n)=σ(n)，n 不是 2 的冪，ω(n)≤r  ⇒  n≤C(r)。
+質數取值、質數出現的次數、總重數 Ω(n) 和約數個數 τ(n) 都不必預先限制。
+若只限制相異奇質因子種類為 r，則可用 C(r+1)，仍然不必限制 2 的指數。
+
+所以，對每個固定 r，在這個範圍內找齊所有反例是有終點的問題。
+例如取 r=5，無論如何放大五個底數及各自指數，都不能得到無界的反例序列。
+具體上界非常大，並非可實跑的窮舉上限；本輪不是以窮舉得出的結果。
+
+這不是完整猜想的證明，也沒有找到反例。有兩個不同的缺口：
+  1. 有限集合未必為空。本輪沒有斷言已對每個固定 r 逐一驗空。
+  2. r 本身未有絕對上界，有限集的無窮聯集未必有限。
+
+核心 Lean 定理
+  distinct_support_height15：給出 C(r) 的顯式高度界。
+  finite_distinct_support15：上述假想反例集合是有限集。
+  finite_reduction15：同一雙向命題在 ω(n)≤r 上成立，當且僅當它在
+    ω(n)≤r 且 n≤C(r) 上成立。
+  odd_support_height15：改用奇部的相異質數個數。
+
+二、題面、符號和已有結果
+
+OEIS：https://oeis.org/A245212
+Google Formal Conjectures 題面固定版本：
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+原題引文（尚未證成，沒有當成任何證明的前提）：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+定義 a 原樣保留。先前已證 all_divisors、D_eq。下文記
+    P(n)=nτ(n)，F(n)=Σ_{d|n} dτ(d)，S(n)=σ(n)，a(n)=2P(n)−F(n)。
+P、F、S 均具積性。非平凡解是 a(n)=S(n) 且不是 2 的冪的正整數。
+已有 three_blocks6：非平凡解至少有三種相異質因子。獨立單檔也重證了這一步。
+
+前輪的兩個有限性方向分別需要先限總重數 Ω，或先限最大質數。
+兩者都不能處理只限種類、同時允許底數和指數變大的情形。
+參考 Yi Yu 於 2026-12-03 的預印本 https://doi.org/10.5281/zenodo.24803685 。
+該文摘要的兩類是相異質因子至多四種的奇數，以及有限支撐之外另加指數
+成長條件的情形。下文的結論不要求這些額外條件。這是對具體範圍的比較，
+不是對整個文獻作首創權判定；Lean 證明沒有把該文的定理當成公理。
+
+三、直觀：找到一段空尺度，把近似變成等式
+
+把每個 q^e∥n 當作一個質數冪區塊，令 h=e+1。每個區塊有兩個座標
+    f=F(q^e)/P(q^e)，s=S(q^e)/P(q^e)。
+目標等式等價於 G=∏f+∏s=2。令
+    u=q^(−h)，X=q/(q−1)，b=X/h，a₀=X−b/(q−1)。
+等比級數直接給出
+    f=a₀+b u/(q−1)，s=b(1−u)。
+這裡 a₀ 與 OEIS 的 a(n) 不同。計算均用精確有理數而非浮點數。
+
+選 B≥2，所有 h≤B，T=B^R，R≥20(r+2)。假設在半開區間 (B,T] 內
+一個 q 和 q^h 都沒有。這樣的空區間為什麼一定存在，見第七節。
+於是每個區塊只會屬於下列三類，右欄為替換後的 (f₀,s₀)：
+    小區塊 U：q^h≤B                         保留 (f,s)
+    截尾區塊 L：q≤B，q^h>T                  (a₀,b)
+    遠質數 Z：q>T                           (1,1/h)
+
+每項替換的絕對誤差都不超過 1/T，所有座標都介於 0 與 2 之間。
+每個替換後區塊的兩個座標有共同分母，分別可取
+    h q^(h−1)，h(q−1)²，h；
+三者在各自適用範圍均不超過 B³。乘積合起來的分母因此至多 B^(3r)。
+
+令 G₀=∏f₀+∏s₀。若原來 G=2，則必須嚴格有 G₀=2。理由是逐項展開
+乘積差後，誤差小於分母倒數，而非零有理數不可能落入這個空隙。
+實際證明用了稍強的版本 Cut15.freeze：兩個乘積可各帶 0 至 2 的係數，
+係數共有分母≤B⁴。原式即使與 2 相差不超過 8^(d+1)/T（d 是當前區塊數），
+仍有 |2−G₀|≤8^(d+2)/T，而乘以 B^(3d+4) 仍小於 1，故 G₀=2。
+
+只剩下真正的問題：原式和替換後的式子怎麼可能同時等於 2？
+遠質數恢復原值時，兩個座標都嚴格上升。截尾區塊則一升一降，
+不能直接用單調性。以下兩步專門排除這個抵消。
+
+四、兩個或更多截尾區塊，為何負修正必輸
+
+假設 L 非空，令 P₀ 是 L 的最大質數。清分母後，該區塊的兩個分子都是
+P₀ 的倍數；其餘未截尾的底數與 P₀ 不同，所有截尾區塊的 q−1 小於 P₀。
+由精確等式 G₀=2 可得
+    P₀ │ 2∏h。                                      [Cut15.force]
+
+設 S₀=∏s₀，ρ_j=f₀ⱼ/s₀ⱼ。對所有區塊，ρ_j≥3/2 且 ρ_j≥h_j−1。
+對 L 裡的 i，記
+    R_i=S₀·(∏_{j≠i}ρ_j)/(q_i−1)。
+先只恢復 L，保持 Z 在下端點。兩個乘積中的坐標分別同向移動。逐一使用
+∏(1+x_j)≥1+Σx_j、∏(1−y_j)≥1−Σy_j（x_j≥0、0≤y_j≤1）可得
+    G−G₀ ≥ Σ_{i∈L} u_i (R_i−S₀)。                  [tangent15、Cut15.gain]
+
+稱 R_i<(5/4)S₀ 的項為弱項。若至少有兩個截尾區塊，必有 P₀≥3。
+對任一弱項 i，任取另一區塊 j，因總區塊數至少三，還有第三個區塊
+提供至少 3/2 的倍數，於是
+    (3/2)(h_j−1)<(5/4)(q_i−1)，即 6h_j<5q_i+1。
+因此除了 h_i 之外，其他任何 h_j 都不可能是 P₀ 的倍數。上面的整除式
+便強迫 P₀│h_i。取 j∈L、j≠i，因 h_j>3，可得 q_i≥3 且 9h_j≤8q_i。
+設 W=min_{i∈L} q_i^h_i。利用 3≤x≤y 時 y^x≤x^y，有
+    W⁹ ≤ q_j^(9h_j) ≤ P₀^(8q_i) ≤ q_i^(8P₀) ≤ q_i^(8h_i)。
+故每個弱項都有 u_i<1/(8dW)，因為 W>T≥(8d)^8。
+達到 W 的那一項不可能是弱項；它至少貢獻 S₀/(4W)，
+所有負項合計卻不比 −S₀/(8W) 更小。因此 G>G₀，矛盾。
+這證明了 Cut15.multiple。上述冪比較與尾項界均在 Lean 內證明。
+
+五、唯一截尾區塊，第一層的精確化簡
+
+現在設 L 僅有 p，令 H 為它的 h。用 x 表示小區塊集合，記
+    f_x=∏_{i∈x} f_i，s_x=∏_{i∈x} s_i，t=∏_{i∈Z}h_i。
+t 可以是 1。替換後的等式與還原時不增的必要條件分別為
+    a₀(p,H) f_x + b(p,H) s_x/t = 2，
+    t f_x ≤ (p−1)s_x。
+由至少有兩個其他區塊且每個比值都不小於 3/2，可知 p≥3。
+再把任何一個其他區塊的 h_j−1 乘以另一區塊的 3/2，就知 h_j<p。
+所以 p│2∏h 只剩 p│H 這條路，特別是 H≥p。
+若第二式取等，第一式化為 p f_x=2(p−1)。但 f_x 的分母可取
+∏_{i∈x} h_i q_i^(h_i−1)，與 p 互質，矛盾。故必須嚴格有
+    t f_x < (p−1)s_x，且 1≤t<p≤H。               [Cut15.singleton_slope、extractCore]
+
+六、第二層：在已縮小的問題中重新選尺度
+
+第一層截去的唯一尾項可能為負，這是單層論證真正卡住的地方。
+現在重選 B、T，只要求 B≥2 且不小於 x 內的每個 h_i；空區間中除
+x 的底數和冪外，還不能有 p 和 H。考慮兩種情況：
+
+情況 A：H>T。把第五節的式子改寫為
+    0 < 2−X(p) f_x
+      = b(p,H)[s_x/t−f_x/(p−1)] ≤ 2/H。
+若 p>T，再把 X(p) 換成 1，否則保留它。這只會再減小乘積，且誤差≤2/T。
+對 x 中的 f_i 作第三節的替換，也只會減小乘積。於是替換後的有理數
+嚴格小於 2，但分母和誤差又小到 Cut15.freeze 強制它等於 2，矛盾。
+Lean：Core15.upper、Core15.high_false。
+
+情況 B：H≤B。保留 a₀(p,H) 和 b(p,H)/t 作外部係數，共同分母可取
+H(p−1)²t≤B⁴。對 x 做替換，仍由有理數間隙得到精確等式。
+若 x 中有截尾底數大於 H，則最大的這種底數 q 由清分母必須整除
+2Ht∏_{i∈x}h_i；但所有這些因子都小於 q，矛盾。因此截尾底數全都≤H。
+而外部係數的比值
+    t·a₀(p,H)/b(p,H)=t(H−1/(p−1))>H−1，
+大於每個截尾底數 q 的 q−1。其他區塊比值又都≥1，故每項截尾修正
+嚴格為正，遠質數修正也嚴格為正。既然兩式同等於 2，只能完全沒有這兩類。
+因此 H≤B，x 內所有 q_i^h_i 也都≤B。Lean：Cut15.safe、Core15.second。
+
+七、只依賴相異因子數的上界
+
+為清楚起見，下面給出與 Lean 檔一致的上界。這裡的冪是數學定義，
+不是要求電腦真的把這些超大整數展開。
+
+設 A 是 2 和當前各 h_i 的最大值。觀測值包括所有 q_i 和 q_i^h_i，
+另可加兩個值，總數至多 2r+2。取
+    B_j=A^(R^j)，j=0,1,…,2r+2。
+( B_j, B_j^R ] 是兩兩不交的 2r+3 個區間，必有一個不含任何觀測值。
+寫 D(r,R)=R^(2r+2)，便得 B≤A^D。若所有 q_i^h_i≤B，且 A 取自某 h_i，
+就有 2^A≤B≤A^D，從而 A<2^(2D+2)。若 A 是預設值 2，上界也成立。
+最後的初等指數比較在 expCap_bound15 中不靠極限定理證明。
+所以可用
+    E(r,R) = (2^(2D(r,R)+2))^D(r,R)
+作該次 B 的上界。
+
+第二層先用 R₀=20(r+2)，觀測額外兩值 p、H。第六節給出
+    H≤E(r,R₀)。                                   [Core15.bound]
+第一層再用 R₁=R₀+E(r,R₀)。若唯一截尾存在，就要有 p≤B 且 p^H>B^R₁，
+故 H>R₁，與剛證的上界矛盾。多個截尾已在第四節排除；無截尾時，
+任何遠質數都使原式嚴格大於替換後的式子，故也不能有遠質數。
+這就證出所有 q_i^h_i≤E(r,R₁)，從而可取
+    C(r)=E(r,R₁)^r。                               [supportCap15]
+
+八、後續方向及驗證
+
+一個更實際的用法是按區塊大小分段剪枝，而不是一直枚舉至 C(r)。
+但證完整猜想仍須排除每個 r 的倖存者，並且要有對任意 r 一致的論證。
+這次沒有假設反例數量有限，也沒有把數值驗證當作全域證明。
+
+獨立單檔 A245212Support15.lean，2,102 行，僅需 Mathlib。此檔抽出必要的
+歷史引理，不依賴任何舊輪模組或數值證書，含 118 條逐一審計的定理。
+Lean 4.33.1 由該單檔實編 real 19.748 秒，退出 0，零警告。
+115 條只用標準三公理，2 條只用 propext、Quot.sound，1 條只用 propext。
+獨立單檔與模組版的 75 條新定理逐一比對了公理輸出，結果相同。
+
+使用 Lean 4.33.1、Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+在該 Mathlib 專案或使用同一依賴的環境中，把單檔放在子目錄並執行：
+    lake env lean -j1 -s 131072 -o A245212Support15.olean A245212Support15.lean
+隨附 ZIP 的 standalone/ 即可獨立使用；其中的日誌及公理檔對應單檔版本。
+
+另附的歷史鏈採 17 個新模組逐一重新編譯，以 A245212R15All.lean 為入口。
+未從頭重跑舊 283 個模組的昂貴數值證書，沿用其 .olean 並核對舊檔案與日誌。
+如需驗整條歷史鏈，在解壓根目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    python3 audit_log.py
+    lake env bash rebuild.sh
+前兩條檢查檔案及記錄一致性，第三條才是歷史鏈全量重建。亦可改用
+lake env python3 rebuild_parallel.py -j 4。獨立單檔無需這些步驟。
+
+新編譯模組 17 個，逐一退出 0、無警告。本輪沒有新增數值枚舉分片。
+75 條新定理的公理審計（空括號表示不依賴公理）：
+  72 條：[propext, Classical.choice, Quot.sound]
+  2 條：[propext, Quot.sound]
+  1 條：[propext]
+另核對之前原檔的 24,103 條定理，合計 24,178 條；沒有超出允許的三公理。
+
+核心結果的原始公理輸出：
+'OeisA245212.Cut15.freeze' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Cut15.force' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Cut15.multiple' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Cut15.singleton_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Core15.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Core15.bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Valid15.blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.distinct_support_height15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.finite_distinct_support15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.finite_reduction15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.odd_support_height15' depends on axioms: [propext, Classical.choice, Quot.sound]

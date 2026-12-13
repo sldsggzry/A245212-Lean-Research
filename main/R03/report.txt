@@ -1,0 +1,111 @@
+OEIS A245212｜第三輪：排除全部 2^k p²q，並限制更高指數
+結論：部分證明。全猜想未證，未找到反例。
+
+本輪證出了什麼
+
+1. 對任意不同奇質數 p、q 和任意 k≥0，
+      a(2^k p²q) ≠ σ(2^k p²q)。
+   這是整個無窮族的定理，不限於上一輪搜尋的十億以內。
+2. 設 n=2^k m，m>1 為奇數。若 a(n)=σ(n)，則 Ω(m)≥5；
+   若 m 是平方，還有 Ω(m)≥8。Ω 計質因子重數，不是相異質因子個數。
+3. 若 m=u⁴，每個 t_p=v_p(u)，則 ∏_{p|u}(1+2t_p) ≡ 1 (mod 8)。
+   若 m=p²q^(2t+1)，則 q ≡ 4t+5 (mod 8)，還有下文的模 16 條件。
+
+原題和記號
+
+Google Formal Conjectures 既有目標：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+前一輪 .lean 的 61,959 個位元組全部原樣保留為前綴，a 的定義與原題一致。
+沒有引入未證的 conjecture，也沒有把局部定理冒充完整逆向。
+P(m)=mτ(m)，F(m)=Σ_{d|m}dτ(d)，S(m)=σ(m)，H=F−P，L=F−S，D=a−S。
+舊定理 ray：令 h=k+1，A=2^h，則 D(2^k m)=A(L(m)−hH(m))−L(m)。
+
+一、怎麼把整個 p²q 族縮到有限證書
+
+k=0 已由 odd_two_prime_strict 排除。以下 h≥2。對 m=p²q，展開得
+  L = (5p²+3p+1)q + 2p²+p，
+  H = (4p+2)q + 3p²+2p+1，
+  z = L−hH = E q−N，
+  E = 5p²−(4h−3)p−(2h−1)，
+  N = (3h−2)p²+(2h−1)p+h。
+若 D=0，則 Az=L>0，所以 z≥1。以下每個界都是從等式推導，不是新增假設。
+
+先把 p 看成未知數。令 w=5q−3h+2，C=(A−1)w−3h。等式整理為
+  C p² = Ah(2q+1)(2p+1)−(A−1)((3q+1)p+q)。
+右邊為正，故 w≥1。h≥6 時 A≥6h+2，故 Aw≤2C；h=2,3,4,5 由
+w≥17−3h 分別驗過。因 p,q≥3，得到 9Cp²≤49Ahqp，故 9wp≤98hq。
+又 5q≤3hw，推出 p<8h²。見 quadratic_bound。
+
+接著假設 h≥37。歸納可得 2^h>1792h⁵。但 A≤L≤7p²q，且 N≤4hp²：
+  • p≥2h 時，E≥2p²，z=L/A≤p²q，所以 q≤4h，L≤1792h⁵。
+  • p<2h 時，E 是正整數，至少為 1；A≥56h² 給 2z≤q，
+    所以 q≤2N≤32h³，L≤896h⁵。
+兩者都矛盾，故 h<37。見 height_bound。這一步只對 p²q 有效。
+
+最後等式對 q 是一次式，寫成 Vq=U：
+  V = 5(A−1)p²−((4h−3)A+3)p−((2h−1)A+1)，
+  U = ((3h−2)A+2)p²+((2h−1)A+1)p+hA。
+原式強制 U>0、V>0。程式中 denom 為自然數截斷減法；ratio_of_zero
+已證真解必有未截斷的等式，V=0 時也不可能被當作有效分母。
+
+finite_certificate 用 decide +kernel 驗算 h=2,…,36 共 35 列，
+每列檢查 4h² 個奇數 p=2i+3（0≤i<4h²，故末項略超出所需上界）。
+共 64,820 組，逐項 U<3V 或 U % V≠0，沒有 q≥3 的整數解。
+不靠外部計算、不需假定這些 p 全是質數。checked_row、checked_point、
+no_integral_ratio 與 square_prime_ray、exclude_square_prime 把有限運算接回原題。
+
+由此得到 Ω(m)≥5：非平方時上一輪已證有一個 2 mod 4 指數和一個奇指數。
+若 Ω(m)≤4，這兩個指數只能是 2、1。若還有第三個質因子，其指數只能是 1，
+這又與上一輪 single_supply 所給「僅有一個奇指數」矛盾。因此只剩已排除的
+p²q。平方時 m=u⁴，Ω(u) 為正偶數，所以 Ω(m)≥8。
+
+二、保留 2 進單位的三位資訊
+
+對每個 p^e∥m 設 t=⌊e/2⌋、G=Σ_{j=0}^t p^(2j)。構造兩個乘積 X,Y：
+  e 偶時，X 的局部因子為 G，Y 的為 1；
+  e 奇時，X 的局部因子為 (p+1)(t+1)+p，Y 的為 p+1。
+local_lift、local_even_lift 在模數中保留 t+1 的完整 2 冪。合併後，
+若 f,s,x,y 分別是 F(m),S(m),X(m),Y(m) 移除各自全部 2 因子的奇數部分，
+則 fy ≡ sx (mod 8)。這避免在模 8 下除以偶數。
+
+沿用上一輪 R=奇指數個數，W=Σ_{e 偶} v₂(e/2+1)，
+B=Σ_{e 奇}(v₂(p+1)−1)，T=k+1+v₂(k+1)。signed_units 保留三支的帶符號等式。
+在 B<T 的分支，W=R+B，first_tie_lift 再給出
+  x−y ≡ 2^(T−B)c (mod 8)，其中 c 為奇數當且僅當 B>0。
+特別是 W=R 時，4·2^W 整除 X−Y；k>0 時 8·2^W 整除 X−Y。
+
+對 m=p²q^(2t+1)，上述條件給出
+  (1+p²)((q+1)(t+1)+q) ≡ q+1 (mod 16)，所以 q ≡ 4t+5 (mod 8)。
+對 m=u⁴，上一輪 Ω(u) 偶數使 H(m)、L(m) 都被 4 整除，代回 ray 得 8|L(m)。
+此時 Y=1，而 X ≡ ∏(1+2v_p(u)) (mod 8)，即開頭所列乘積條件。
+例：指數 (4,12) 的四次根指數為 (1,3)，Ω=4 通過舊條件，卻有 3·7≡5
+(mod 8)，因此所有 k 都排除。指數 (4,4) 給 3·3≡1，此條件本身仍不夠。
+
+三、未解部分
+
+上述論證沒有把所有 m 壓到有限範圍，也沒證明三類必要條件在一般情形矛盾。
+非平方仍須 W≥R>0、有 2 mod 4 指數，且三項 W−R、B、T 的最低階恰有兩項
+並列。Ω(m)=5 起尚有 (2,3)、(2,2,1) 兩種指數形狀，本輪並未整族排除。
+例如 (2,3) 要求立方質數 q≡1 (mod 8)，並滿足更強的模 16 關係。
+平方仍有符合新乘積條件的四倍指數組合。這些只是尚未排除的模式，並非
+已找到了能通過全部限制的整數。所有候選仍須符合唯一 k、逐質數冪整除等舊條件。
+本輪消去 q 依靠其指數恰為 1 且另一質數指數固定為 2；換成 q³ 或增加其他質數後，
+沒有得到同樣的全局高度界，也還缺把不同奇質數的整除條件聯動成矛盾的論證。
+
+四、驗證
+
+Lean 4.33.1；Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+同版本 Mathlib 環境下執行：
+  lake env lean -s 131072 -o A245212Round3.olean A245212Round3.lean
+完整檔已獨立編譯，exit code 0，無警告。148 個定理，新增 41 個（含引理），
+148 條 #print axioms 逐項檢查：137 條使用三個標準公理，5 條只用
+propext 和 Quot.sound，6 條只用 propext。部分原文：
+'OeisA245212.finite_certificate' depends on axioms: [propext]
+'OeisA245212.exclude_square_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.omega_at_least_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.fourth_product_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.square_odd_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+題面：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+序列：https://oeis.org/A245212

@@ -1,0 +1,200 @@
+OEIS A245212｜第七輪：用兩個端點排除整段候選
+
+原猜想仍未完整解決，沒有找到反例。本輪分開交代三種證據：
+
+1. Lean 全域定理：壓縮整除條件；證明一個對任意質因子數都有效的模質數篩。
+   特別是 k 為奇數且 k≥7 時，奇部如有指數 ≡4 mod 6，必有另一個指數
+   ≡2 mod 3。於是所有非平凡平方自由奇數的四次方在這些 k 上全部排除。
+2. Lean 區間證書：把第五輪最昂貴的一個前綴拿來實測，不需逐點計算，
+   用兩個整數商排除長度一億的閉區間；末質數完全沒有預設上限。
+3. 獨立 C++ / GMP 搜尋：對 Ω(m)=6 的剩餘問題按六種排序做有限核對。
+   搜尋範圍由舊定理和新不等式推出。原始輸出與程式隨附，沒有把程序
+   返回值當成 Lean 前提。計算結果見第四節，可信範圍與上兩項不同。
+
+題面
+https://oeis.org/A245212
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+以上是原題引文，並未聲稱逆向已證。主檔保留第六輪的 215,214 位元組為
+逐位元組相同的前綴；沒有匯入上游未證的命題。前六輪詳見前次報告。
+記 P(n)=nτ(n)，F(n)=Σ_{d|n}dτ(d)，S(n)=σ(n)，H=F−P，L=F−S。
+則 a−S=2P−F−S。寫 n=2^k m，m 奇，h=k+1，X=2^h，α=(h−1)X+1，
+β=X−1。以下討論 m>1。Ω(m) 計質因子重數。
+
+一、把 2 進條件和普通整除條件合在一起
+
+第一輪已證：解必可寫為 L(m)=Xt、hH(m)=βt，t 為同一整數。
+令 g=gcd(h,β)，把這條整數直線約到最簡，得
+    L(m)=M j，    H(m)=N j，    j 為正整數，
+    M=X·h/g，     N=β/g。
+因此 L 必須落在間距 M 的格點上。比只用 2^h|L 多了 h/g。
+例如 h=130，g=1，間距直接擴大 130 倍。
+Lean：reduced_ratio7、primitive_ray7、period_pos7。
+
+取質數 ℓ 與正整數 d，若 gcd(d,ℓ)=1，2^d≡1 mod ℓ，d|h，
+則即使 ℓ|h 仍有 ℓ|N。具體證法：如 ℓ∤h，直接在 hH=βt 約去 h 的單位；
+否則寫 h=ℓu，仍有 d|u，故 2^u≡1 mod ℓ。
+    2^h−1=(2^u−1)·Σ_{i=0}^{ℓ−1} (2^u)^i。
+最後的和能被 ℓ 整除；消去這個 ℓ，問題變成 uH=(2^u−1)t'，
+在更小的正整數 u 上歸納。把 H=N、t=h/g 代入便得結論。
+所以 ℓ|H(m)，即 F(m)≡mτ(m) mod ℓ。若 2ℓ≤k，早先的 k<2p
+（對每個 p|m）保證 ℓ∤m。於是
+    ℓ|F(m)  ⇔  ℓ|τ(m)。
+Lean：geometric_power7、strip_lift7、survives_reduction7、
+supply_prime7、period_sieve7。
+
+令 ℓ=3，d=2。當 k 為奇數且 k≥7，就符合條件。每個 q|m 都不是 3，
+故 q²≡1 mod 3。此時 F(q⁴)、F(q⁵)、S(q⁵) 都能被 3 整除。
+把求和每六項分成一組，由 F_block 得 3|F(q^(6t+4))，適用於所有 t≥0。
+若 q 在 m 的指數為 6t+4，便有 3|F(m)，從而 3|τ(m)=∏(e+1)；
+因此必有 r≠q 的另一個指數 ≡2 mod 3。若所有指數都 ≡4 mod 6 就矛盾。
+特別是 m=u⁴、u>1 奇且平方自由時，各指數全為 4，整族排除。
+Lean：four_mod_six7、exponent_sieve_three7、forced_companion7、
+exclude_all_four_mod_six7、exclude_squarefree_fourth7。
+
+限制：這個結論需要 h 是相應週期的倍數；不能拿它處理全部 h。
+而 Ω(m)=6 尚餘模式 (2,2,1,1) 的 τ(m)=36，本來就能被 3 整除，
+不能期待這一條模 3 判準單獨解決它。於是改攻下面的雙變數問題。
+
+二、末質數隨倒數第二個質數不增
+
+在已知前綴 b 後，還要選 z^c、w^d，c,d≥1，故 m=b z^c w^d，三部分互質。
+記 u=τ(m)b，f=F(b)，s=S(b)，以及
+    F_e(x)=Σ_{j=0}^e(j+1)x^j，S_e(x)=Σ_{j=0}^e x^j。
+方程成為 hX u z^c w^d = α f F_c(z)F_d(w)+β s S_c(z)S_d(w)。
+取
+    T(z)=hX u z^c−(d+1)α f F_c(z)−β s S_c(z)，
+    Q(z)=d α f F_c(z)+β s S_c(z)。
+一旦有解，則 T(z)>0；第四輪 rChoice_eq 給唯一可能的
+    w=W(z)=⌊(Q(z)−1)/T(z)⌋+1。
+關鍵是可以在整段 z 上控制 W，不必逐點求。F_c(z)/z^c 和 S_c(z)/z^c
+都是非負係數的 1/z 多項式，隨 z 不增。因而 Q(z)/z^c 不增，T(z)/z^c
+不減，且一旦正就一直正。取上整仍保持不增。Lean 全程用整數交叉相乘。
+Lean：scaled_terms7、scaled_gap7、tailGap_pos7、ceiling_cross7、tail_antitone7。
+
+令 B(z,w)=f F_c(z)F_d(w)−s S_c(z)S_d(w)。因為 f≥s，展開後每個係數
+都非負，兩個變數各自增大都不會使它下降。若 i≤z≤j 且 T(i)>0，則
+    B(i,W(j)) ≤ L(m) ≤ B(j,W(i))。
+這裡沒有假設沿著曲線 B(z,W(z)) 本身單調。兩個角給的是整個矩形的保守界。
+真解必須滿足
+    ⌊(B(i,W(j))−1)/M⌋ < ⌊B(j,W(i))/M⌋。
+若左右相同，就可一次剔除整段。減 1 是為了正確包含左端點恰為 M 倍數的情況。
+Lean：gain7、weighted_gain7、box_mono7、interval_multiple7、rectangle_test7。
+檔案中 tailChoice7 和 rectangle_test7 的 d 參數寫為末指數減一；
+本報告、C++ 的 d 則是末指數本身。
+
+三、Lean 內核真的排掉了多大一段
+
+固定 h=130，b=89²·349801，c=1、d=2，取
+    i=36,000,000,001，j=36,100,000,001。
+由內核核對 89、349801 為質數，以及
+    W(i)=56,192,017,604，W(j)=56,010,365,050，
+    ⌊(B(i,W(j))−1)/M⌋=62，⌊B(j,W(i))/M⌋=62。
+故對任何滿足 i≤z≤j、z<w 的兩個質數 z,w，
+    n=2^129·89²·349801·z·w²
+都不是解。這是整段 100,000,001 個整數位置（其中 25,000,001 個位置 ≡1 mod 4），
+不是說其中有一億個質數。對 w 沒有另設任何上限。這個算例沒有用搜尋輸出
+作證明，補充檔直接匯入第七輪主檔，由 Lean 證出 sample_exclusion7。
+它只是多達數十億格中的一段，不是 Ω=6 全部範圍的內核證書。
+
+四、Ω(m)=6 全部剩餘模式的外部運算
+
+先前已在 Lean 證出 Ω(m)≥6；若恰為 6，只剩 p²q²rs，四個相異奇質數，
+r,s≡1 mod 4，13≤h≤617。第六輪曾經固定 p<q≤3000 後放開 r、s；
+本輪不預設任意質數上限，改按 x<y<z<w 的順序，逐一處理指數排列
+(a,b,c,d)∈{2211,2121,2112,1221,1212,1122}。以下 b 改指第二個指數。
+搜尋與數學定理的對接如下，便於核查沒有把程式常數偷換成數學假設。
+
+• 空前綴由 near_bound 得 x≤1+⌊4hX·36/(35β)⌋，並有 2x≥h。
+  固定 x 後 G=hX·36x^a，v=α F_a(x)，t=β S_a(x)，b 後的約數數目記 l=(c+1)(d+1)。
+  g₁=G−(b+1)lv−t 必須正，且
+       max(x,⌊(blv+t)/g₁⌋)<y≤Y=1+⌊3G/g₁⌋。
+  下界來自選入 y 後的新差額必須仍正。程式質數表至 50,000,000，
+  每次使用前都斷言推導的上界在表內，沒有把超過此界的行自動跳掉。
+• 取 u₂=36x^aY^b，u₃=u₂(4hu₂+1)^c，u₄=u₃(2hu₃+1)^d。
+  若 4u₄<X，因 u₂≤u₃≤u₄，舊引理 gap_step_bound 可依次套到 z,w，
+  終點卻須 X≤2u₄，矛盾。這一步僅作提前剪枝。
+• 固定 x,y 後，用第二節的 f=F(x^a y^b)、s=S(x^a y^b)、u=36x^a y^b。
+  令 A=hXu−(c+1)(d+1)αf−βs，B=c(d+1)αf+βs，C=(d+1)αf+βs。
+  必須 A>0，且 max(y,⌊B/A⌋)<z≤1+⌊2hXu/A⌋。
+  當 c=2，還須 T(z)=(Az−B)z−C>0，若第一個 z 失敗，下一整數必為正，
+  因 A(z+1)>B≥C。一次方質數只留 1 mod 4；平方質數只留奇數。
+• 對留下的 z 區間做第二節的矩形測試，遞迴對半切分。葉節點逐一算 W(z)，
+  核對大小、奇偶、模 4、L 的 M 倍性，最後以 αF+βS=hXP 驗原式。
+  超出質數表的 z,w 可保留合數，不額外剔除任何質數。程式中的大整數用 GMP，
+  索引用至少 64 位元的 unsigned long；轉入索引前先做範圍斷言。
+  編譯時保留所有 assert，不能加 -DNDEBUG。
+
+
+  排列    前綴行數         zslots               tried       Lpass    roots
+  2211      29,142      51,837,689,204       281,555,317        0        0
+  2121      18,400     101,814,097,183       756,474,770        0        0
+  2112      28,387     142,003,174,597       519,040,881        0        0
+  1221      10,136         778,598,756         7,665,766        0        0
+  1212      11,087         556,938,478         5,448,838        0        0
+  1122       7,107         694,867,177         4,319,699        0        0
+  合計     104,259     297,685,365,395     1,574,505,271        0        0
+
+zslots 指前綴留下的區間中符合步長的位置數，未逐個檢查它們是否為質數；
+tried 是葉節點上通過 z 的質數篩後實際計算末項候選的次數。二者都不是
+相異 n 的個數。Lpass 是再通過 w 大小、餘數、質數篩及 M|L 的次數。
+本輪 zslots 的分段方法和第五輪的估計不同，不能簡單當成兩次掃描的差。
+程式返回 0，總耗時 11 分 9.482 秒。本輪不再設 p,q≤3000，
+也沒有把實際算出的最大 h、z 反過來當成剪枝條件。
+
+若採信這次外部精確整數計算，則整個 Ω(m)=6 剩餘模式也無解，
+非平凡解須有 Ω(m)≥7。只按 Lean 已核驗的全稱定理，則仍是 Ω(m)≥6：
+新增的是一般剪枝定理、模質數定理和上述大區間證書。本次沒有把完整
+搜尋樹的所有節點翻譯成 Lean 證書，不能說內核已證 Ω(m)≥7。
+
+五、還缺什麼
+
+• 把 (Ar−B)(As−B)=B²+AC 當成直接分解題時，可能的因數對取決於
+  兩個先固定的平方質數；沒有得出對所有前綴都成立的因數矛盾。
+  它還要求剩下兩個變數都是一次方。這是本輪改用任意正指數均適用的
+  W(z) 和矩形界的原因。代價是仍要分割區間；當矩形夠寬能容納很多
+  M 倍數時，端點不等式不排除任何東西，必須繼續細分。
+• 這不是對所有 Ω 的歸納步。每多一種質數，前綴空間都可能增大；
+  模 ℓ 篩只在週期、大小等條件配合時才排除一部分。平方奇部已有
+  Ω(m)≥16 的舊下界，新結論排除了其中一些無窮族，但不是全部。
+• 下一個值得追的問題：能否讓幾個不同的 ℓ 同時限制 F(m) 與 τ(m)，
+  強制出互相衝突的指數要求？現有 forced_companion7 只要求出現另一個
+  指數，還不保證不能由少數已有質數重複承擔。既沒有全域質因子數上界，
+  也沒有得到對所有模式同時有效的矛盾。
+
+六、重現
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+先編譯獨立主檔，再讓補充檔從同目錄載入該主檔產生的 olean。
+在相同 Mathlib 環境下（Linux 範例）：
+  lake env lean -j2 -s 131072 -o A245212Round7.olean A245212Round7.lean
+  lake env bash -c 'LEAN_PATH=".:$LEAN_PATH" lean -j2 -s 131072 -o A245212Round7Sample.olean A245212Round7Sample.lean'
+
+外部實算（獨立於 Lean；g++ 14.2.0，需 GMP C++ 函式庫）：
+  g++ -O3 -Wall -Wextra -std=c++17 scan7.cpp -lgmpxx -lgmp -o scan7
+  ./scan7
+可選 ./scan7 130 130 只重跑最初用於測試演算法的 h=130。
+完整包裝有主檔、補充檔、合併編譯日誌、公理原文、此報告及 C++ 程式和完整輸出。
+
+主檔 331 個定理（本輪新增 27 個），補充檔另 3 個。兩檔各自編譯退出碼均為 0，無警告。
+主檔 SHA-256：93705f3c1b6b4752465c5b7bc3fb8771002931e22e49da941fb24726f7bcfcf0
+補充檔 SHA-256：2a688adc682e0d6688ab83547158138352f4226a4c8e7ba89ab562ba6461d134
+334 條 #print axioms 全部核對。實際依賴分布：
+  260 條：[propext, Classical.choice, Quot.sound]
+  60 條：[propext]
+  14 條：[propext, Quot.sound]
+
+代表性原始輸出（全表另附）：
+'OeisA245212.primitive_ray7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.tail_antitone7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.rectangle_test7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.survives_reduction7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.period_sieve7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.forced_companion7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.exclude_all_four_mod_six7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.exclude_squarefree_fourth7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sample_quotients7' depends on axioms: [propext]
+'OeisA245212.sample_exclusion7' depends on axioms: [propext, Classical.choice, Quot.sound]

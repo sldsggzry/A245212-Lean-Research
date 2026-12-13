@@ -1,0 +1,121 @@
+OEIS A245212 第二十五輪｜用平方尾塊的整數消元，壓縮超界解的形狀
+
+一、這次證明了什麼
+
+猜想仍未解，也沒有新反例。這次不是枚舉 n，而是限制第二十三輪上界之外
+可能出現的非二冪解。所有結果都適用任意大小的質數和指數，不依賴抽樣。
+
+記 S=σ、P(n)=nτ(n)、F(n)=Σ_{d∣n}dτ(d)。原式為 F(n)+S(n)=2P(n)。
+令 r=ω(n) 計相異質數（包括 2），K=2·6^r，B(r)=(2rK^r)^K。
+若 n 非二冪，滿足原式且 n>B(r)，前輪推出一個特殊分解：
+    n=p^(H−1)·x·z，三塊互質，p 為質數，p∣H，z>1，t=τ(z)，y=p−1，
+    p t(yH−1)F(x)+p y S(x)=2 y² H t P(x)，t F(x)<y S(x)。
+本輪推出：
+  • z 絕不會是質數的二次或更高次冪。必有 ω(z)≥2，或 z 是質數 q>p^H。
+  • 若 r=4，必有 n=2^k·ℓ^(2a)·p^(H−1)·q，k,a>0，ℓ 為奇質數，q>p^H。
+  • 特別地，若 n 為奇數解且 ω(n)≤4，則 n≤B(r) 或 n=1。
+                                  [giants25，four25，odd_four25]
+限制只在 n>B(r) 時對應上述分解成立。不是說任何解都不能有平方因子，
+也沒有把 r=4 的一般情形整族排除。
+
+題面：https://oeis.org/A245212
+版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+沿用原定義。原命題僅引述，沒有當作已證前提：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、將最難估的 p^H 寫成一次式
+
+設 X=p^(H−1)x，Y=p^H，J=yH−1，A=F(X)，B=S(X)，f=F(x)，s=S(x)。
+本節的 B 是係數，不是 B(r)。由質數冪閉式及前述等式得
+    y²A=(YJ+1)f，yB=(Y−1)s，
+    E=2P(X)t−At−B，y²E=ys−tf。
+特別地，E 是正整數，yE<s；A≥Ys，B≥s。這裡的關鍵是雖然 A、B
+都含有 Y，E 的式子卻完全沒有 Y。               [Resonance23.const25，est25，floor25]
+
+若 z=q^b，b≥1、q 為質數，從原式扣去最高項得
+    q^b E=A F(q^(b−1))+B S(q^(b−1))。              [Tip25.tail]
+故 qE≥A+B，從 E<s 得 q>Y。程式中 Tip25 最末參數是 b−1，
+所以 Tip25 p e x q 1 表示 z=q²。
+
+三、平方尾塊 q²：消去 q 而不丟掉整數間距
+
+此時 t=3，q² E=(2A+B)q+A+B。引入整數 L=qE−(2A+B)。
+則 qL=A+B，故 0<L<E，而且 E(A+B)=L(2A+B)+L²。
+設
+    c=2f−ys，d=f−ys，M=E(Jf+ys)−L(2Jf+ys)。
+將第二節的兩條一次式代入，得
+    M Y = Lc+y² L²−E d。
+由 ys>3f，有 d<c<0。結合 0<L<E，右端嚴格為正，因此整數 M≥1。
+再用 y²E=ys−3f，就得到
+    Y≤Lc+y² L²−E d≤2Eys<2s²<32x²。
+這一步沒有用浮點數、質數表或掃描。只要保住 M 是整數且不為零，
+就能直接從仿射式把最難估的 Y 拿掉。                [affine_elimination25]
+
+同時 qE≤2A+B+E≤6P(X)，由 Y≤2Eys、s<4x 推出
+    q≤48H τ(x)x²。                                     [Tip25.square]
+前輪有 tτ(x)≤2(p−2)，ω(x)≥2，故 6≤p≤H，τ(x)≤p−2。
+由 H^6≤H^p≤p^H≤32x² 知 H³≤6x。於是
+    p^(H−1) τ(x)²≤32x² H，
+    n=p^(H−1)xq²≤442368x⁸。                           [Tip25.cost2]
+
+四、三次或更高次尾塊 q^b
+
+上一輪鏈中的整除式給出 q^b∣A−(q−1)B，該差值不為零。
+由 qE≥A+B、E<B，故
+    q^b≤|A−(q−1)B|≤qB。
+當 b≥3，就有 Y²<q²≤B≤Ys，所以 Y<s<4x。
+還有 q^b≤qB≤B²≤(4x)^4，從而 n≤1024x^6。            [Tip25.cube，cost3]
+
+五、如何與上界銜接
+
+前輪 x≤[2(ω(x)+2)τ(x)]^(8·6^ω(x))，且 ω(x)+2≤r。取九次方並
+保留 τ(x)^K≤K^(Kω(x))x 當中的真實 ω(x)，可多留因子 (K²)^K。
+因 r≥4 時 K≥2592，這足以吸收上一節所有常數：
+    442368 x⁸≤B(r)。
+故平方及更高次冪的情形都推出 n≤B(r)，與 n>B(r) 矛盾。
+                                        [Resonance23.reserve25，Tip25.light]
+
+六、相異質數恰四種時再做一次 2 進分析
+
+由 r=1+ω(x)+ω(z) 且 ω(x)≥2，知 ω(x)=2，ω(z)=1。所以 z=q、
+t=2。已有 a(x)<S(x)，而只含兩種奇質數的 x 必有 a(x)>S(x)。
+故 x=2^kℓ^b，ℓ 為奇質數，k,b>0。若 b 是奇數，能用倍增公式證
+    F(ℓ^b)=cm，c>0，m 為奇數，2c∣S(ℓ^b) 且 2c∣b+1。
+歸納步使用
+    F(ℓ^(2j+1))=(1+ℓ^(j+1))F(ℓ^j)+(j+1)ℓ^(j+1)S(ℓ^j)。
+若 j 為奇數，1+ℓ^(j+1) 是 2 乘以奇數，第二項多含至少一因子 2。
+又 F(2^k) 為奇數，故 F(x)=cm'，m' 奇，2c∣S(x)，2c∣P(x)。
+把這些代回第一節 t=2 的特殊等式並除以 2c，左邊會有
+p(yH−1)m' 這個奇數項，其餘項全偶，矛盾。所以 b 必為偶數。
+                                 [odd_gain25，Resonance23.oddExponent25]
+
+七、未解處與核驗
+
+上述消元利用 q² 的常數項。當 z=q 時，只剩 qE=A+B，直接解出 q
+並不能保證它是合數；若 z 含多種質數，亦無法直接套用單一質數冪的
+第二項。更根本的是，還沒有排除 B(r) 以下的所有原式候選，更沒有
+r 的全域上限。這些仍是要攻克的部分。
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+
+獨立單檔 A245212Tips25.lean，11,085 行，重編 3 分 17.738 秒，退出 0，
+無警告或錯誤。762 條 #print axioms 逐一核查，737 條只用 propext、
+Classical.choice、Quot.sound；18 條只用 propext、Quot.sound；7 條
+只用 propext。12 個新增模組的 33 條與獨立單檔對照一致。
+同版 Mathlib 專案下，在目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Tips25.olean A245212Tips25.lean
+或到解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.affine_elimination25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Tip25.square' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Tip25.cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Tip25.light' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Special23.shape25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Resonance23.oddExponent25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.giants25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.four25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.odd_four25' depends on axioms: [propext, Classical.choice, Quot.sound]

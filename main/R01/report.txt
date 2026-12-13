@@ -1,0 +1,85 @@
+OEIS A245212｜Lean 4 部分證明
+核對日期：2026-12-13
+
+結論
+這不是原猜想的完整證明。已證「2 的冪一定是解」，並對若干無窮類別證明反向。
+更一般地，任意固定奇數 m > 1，所有 n = 2^k m 中，至多有一個 k 可能是解。
+目前不能把「至多一個」加強為「一個都沒有」。
+
+一、題面與狀態
+
+OEIS 仍列為猜想。Google Formal Conjectures 的 245212.lean 已有題面，標為
+research open。查到 Yi Yu 於 2026-12-03 發表的預印本，論題是兩類受限解的
+有效有限性與可終止列舉，包括至多四種不同素因子的奇數解；不等於已證明全球無反例。
+本次未找到完整證明或反例，也不聲稱以下各引理有文獻首創性。
+
+把 τ(n) 記為正約數個數、S(n) = σ(n) 記為正約數之和。程式逐字保留 Google
+檔案中的整數值定義 a(n) = nτ(n) − Σ_{d|n, d<n} dτ(d)，不匯入其未證定理。
+all_divisors 在 n > 0 下證明它等於題目指定的 2nτ(n) − Σ_{d|n} dτ(d)。
+兩式只差把 d = n 拆進求和。使用 ℤ 是必要的，例如 OEIS 中 a(144) = −66。
+
+first_twenty 以 rfl 由 Lean 內核核對 OEIS b-file 的第 1 至 20 項：
+1, 3, 5, 7, 9, 13, 13, 15, 20, 25, 21, 25, 25, 37, 43, 31, 33, 46, 37, 53。
+
+二、已證明的結果
+
+記 P(n) = nτ(n)，F(n) = Σ_{d|n} dτ(d)，H = F − P，L = F − S，
+D = a − S。P、F、S 在互素乘積上可乘。m > 1 時 H(m) > 0。
+
+1. power_of_two、sufficiency：所有 2^k 都是解，含 2^0 = 1。
+   conjecture_two_times_prime_pow：對所有 n = 2^k p^e（p 任意素數），雙向等價成立。
+   conjecture_squarefree_odd_part：若 n = 2^k m，m 奇且無平方因子，雙向等價成立；
+   不限制 m 含多少個不同素因子。
+
+2. ray、solution_iff：對 m 奇，設 A = 2^(k+1) − 1，B = (k+1)2^(k+1)。
+     D(2^k m) = A L(m) − B H(m)。
+   等號 D = 0 等價於存在同一整數 q 滿足：
+     L(m) = 2^(k+1) q，   (k+1) H(m) = A q。
+   對奇素數冪 m = p^e，e > 0，有 L(m) = p H(m)，而 A p 為奇、B 為偶，不能相等。
+   對非平凡奇平方自由 m，F(m) 奇、S(m) 偶，故 L(m) 甚至不被 2 整除。
+
+3. negative_after、unique_exponent：固定奇數 m > 1，一旦 D(2^k m) ≤ 0，
+   此後每個 j > k 都有 D(2^j m) < 0。若恰有解，其指數必滿足
+     k + 1 < L(m)/H(m) ≤ k + 2，
+   即唯一候選為 ceil(L(m)/H(m)) − 2。程式以交叉相乘證明，不作浮點近似。
+   例：m = 9 時 D(9)、D(18)、D(36) 依次為 7、7、−21，直接越過零。
+   這個例子只是幫助理解，不是全稱證明的依據。
+
+4. E_nonneg、positive_of_totient：φ 為 Euler 函數，對所有 m 有
+     m H(m) ≤ (m − φ(m)) L(m)。
+   因此 m > 1 為奇且 A m > B(m − φ(m)) 時，D(2^k m) > 0。
+   特別地，奇數 n > 1 若 2φ(n) > n，則 a(n) > σ(n)。
+   odd_two_prime_strict 進一步明證：兩個不同奇素數各取任意正冪再相乘，嚴格為正。
+
+5. large_prime_of_solution、exponent_bound：若 m > 1 為奇而 2^k m 是解，
+   m 至少有一個素因子 p > k+1；對 m 的每個素因子 p 又必有 k < 2p。
+
+6. prime_ray、prime_power_obstruction、two_implies_all：對任意素數 p，
+   b > 0 且 p 不整除 b，設 C = F(b) − (p−1)S(b)。則
+     D(p^e b) = P(p^e)D(b) − H(p^e) C。
+   若 p^e b 是解，必有 p^e | C。若兩個不同指數都是解，則 C = D(b) = 0，
+   所有指數（含 0）都是解。關鍵為 H(p^e)/P(p^e) 隨 e 嚴格增加，已以整數行列式證明。
+
+三、具體缺口
+
+counterexample_reduction 將反例須滿足的條件全放在結論中。若還有反例，其奇部 m
+至少含兩種不同的奇素因子，且至少一個指數 ≥ 2。當 k = 0，至少要有三種。
+需要在全部這類 m 上，排除唯一候選 k 同時滿足 A L(m) = B H(m)。
+現有 φ 界和素因子界在中間區域未能強迫嚴格符號；逐素數冪的整除條件也尚未導出
+對所有剩餘 m 的矛盾。沒有把這一步包裝為已完成或額外假設。
+
+四、可重現驗證
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+在相同版本 Mathlib 環境可用：lake env lean -s 131072 -o A245212Partial.olean A245212Partial.lean
+本次直接使用已設定好相同 Mathlib 依賴的 lean 命令，退出碼 0。
+檔內 55 個定理各自執行 #print axioms，全部只有 propext、Classical.choice、Quot.sound。
+具體編譯命令、SHA-256 及逐條輸出見 A245212-build.log、A245212-axioms.txt。
+
+資料來源
+OEIS：https://oeis.org/A245212
+數表：https://oeis.org/A245212/b245212.txt
+固定版本的 Google 題面：
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+Yi Yu，受限類別的有效有限性預印本：https://doi.org/10.5281/zenodo.24803685
+

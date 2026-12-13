@@ -1,0 +1,136 @@
+OEIS A245212 第十九輪｜把局部估計合成全域約束
+
+一、已證到哪裡
+
+完整猜想尚未證明，也沒有找到反例。以下是兩個不限制質數個數、大小的結果：
+
+  • 對每一個 3∤σ(n) 的解，精確質數冪的指數模 3 有一個三分法；
+    其中一支還要通過模 3^w 的檢查，w 隨質因子分布改變。見第四節。
+  • 如果 n 不是 2 的冪，n∣2σ(n)，且 2⁶∥n，那麼寫 n=64m 後，
+    7 在 m 中必須恰好出現一次，127 必須整除 m，沒有任一質數的
+    指數恰好是 2；3、5、11 都不能整除 m。進一步有
+          τ(m)≡140 (mod 540)，    3^w ∣ 28τ(m)−5，
+    其中 w 是在 m 中指數 ≡1 (mod 3) 的不同質數個數，必為不小於 3
+    的奇數。這裡「沒有指數恰好為 2」不等於 m 無平方因子。
+    更精確的兩個剩餘式與計數條件在第三節。
+
+定義與題面沿用原始版本，不把未證命題當作前提：
+  https://oeis.org/A245212
+  https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+原題引文（未證）：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、為甚麼一定有一個 7
+
+記 S(n)=σ(n)，P(n)=nτ(n)，F(n)=Σ_{d∣n} dτ(d)，f=F/P，I=S/n。
+原等式等價於 F(n)+S(n)=2P(n)。第十八輪已證：非 2 冪的解若 n∣2σ(n)，
+必有 σ(n)/n=5/2 且 v₂(n)∈{2,4,6}。單看 k=6，便有
+  127 S(m)=160m，   769 F(m)=(896τ(m)−160)m。
+所以 f(m)<896/769，I(m)=160/127，v₂(S(m))=v₂(F(m))=5。
+必有 127∣m，3∤m，3∤S(m)。若 5∥m，則 3∣S(m)；若 5²∥m，
+S(5²)=31 又迫使 31∣m，I(5²)I(31) 過大；若 5³∣m，則 f(5³)
+已超界。故 5∤m。
+
+核心做法是把 R(u,v)=f^u/I^v 按質數冪相乘。每次局部因子低於 1 時，
+用 2 在 S 或 F 中、或 5 在 τ 中的確定整除量控制累積損失。少數特殊
+質數可以單獨給一個較低常數，但各自最多計一次。Prices19.combine 和
+Prices19.finish 在 Lean 中證明合併規則，並未設質數個數上限。以下小數
+是方便閱讀的有理數下界或比較值，編譯時全程用精確有理數。
+
+① 若有 p²∥m，則 3∣τ(m)，故原式迫使 3∤F(m)。一次方 q∥m 必滿足
+q≡1 (mod 3)，否則 3∣S(m)；但如此 3∣F(q)，矛盾。因此沒有一次方。
+二次方要從 17、23 或 ≥29 開始，因為 S(11²)=7·19 會迫使 I 過大，
+且 p≡1 (mod 3) 會使 3∣S(p²)。每個二次方至少消耗 F 的一個 2。
+所有 e≥3 的局部 R(7,5)≥1，故
+  R(7,5) ≥ .9752 × .9826 × .9866³ > .92022，
+但 (896/769)^7/(160/127)^5 < .91853。矛盾。             [Six19.noSecond]
+
+② 13∥m 會由 S(13)=14 迫使 7∣m。7²∣m 時，加上 127∣m，I 已過大；
+7∥m 時，τ(m)≥8，利用剩下的因子 f≤I，與 f(m)≥876/769 矛盾。
+排除 13∥m 後，假設沒有 7∥m，可能的一次方只剩 19、31、37、43、
+61、67 和 ≥73。逐項估計 R(9,7)：
+  若沒有 19∥m，則 R(9,7) ≥ .9362×.9604⁴ > .79648；
+  若沒有 37∥m，則 R(9,7) ≥ .8822×.9604×.9667² > .79177。
+兩者都大於 .78564，而嚴格上界比 .78564 小。因此 19、37 都必須恰出現
+一次。                                        [Six19.force19, Six19.force37]
+
+③ 因 F(37)=75，原式加上 5∤m 排除 25∣τ(m)。所以至多有一個四次方。
+此時 7³∣m 會令 I 過大，而 11⁴∥m 與 S(19) 一起要用掉兩個 5，亦不可能；
+19∥m 使 3∤τ(m)，故沒有五次方。把最終資源合併可得
+  R(6,5) ≥ .9042 × .9485 × .9681 × .9732 × .9794 > .79137，
+但嚴格上界小於 .78834。這就證得 7∥m。                    [Six19.hasSeven]
+
+三、除掉 7，剩下甚麼
+
+寫 m=7x，7∤x。必有 127∣x，且 3、5、7、11 均不整除 x。由 F(7)=15 得
+  127 S(x)=140x，    769·15 F(x)=7(1792P(x)−160x)。
+故 S(x)≡−x，P(x)≡x (mod 3)，且均非零。兩個不相等式
+  S(x)≢x、S(x)≢P(x) (mod 3)
+各自有一個質數冪作見證；第一個需 p^e∥x，p≡1 且 e≡1 (mod 3)，
+第二個需 q^b∥x，q≡2 (mod 3) 且 b≡4 (mod 6)。兩個質數不同，均使
+自己的 F 值被 3 整除，故 9∣F(x)、27∣F(m)，進而 τ(m)≡5 (mod 27)。
+又 F(7) 與 5∤m 保證 5∣τ(m)，S(x) 偶且 x 奇保證 4∣τ(m)。合併即
+τ(m)≡140 (mod 540)。                        [Tail19.div9, Six19.progression]
+
+四、不限 k 的指數三分法
+
+對所有 n>0 且 3∤S(n)，將精確質數冪 p^e∥n 分成三種所需計數：
+  A：p≡1，e≡1；    B：p≡2，e≡1；    C：p≡2，e≡2。均模 3。
+令 W=A+B。若 p≡1，局部 S≡e+1，2F≡(e+1)(e+2)；若 p≡2，
+3∤S 迫使 e 偶，局部 S≡1，P≡e+1，F≡−(e+2)；若 p=3，
+局部 S≡F≡1、P≡0。按互質積合併，得到
+  3^W∣F(n)，3^C∣P(n)，S(n)≡(−1)^A；
+  W=0 時 F(n)≡(−1)^C；3∤P(n) 時 P(n)≡(−1)^W。        [signs19]
+若還有原等式，則只能落入以下三種互斥情況：
+  (i)   W=C=0，且 3∤P(n)；
+  (ii)  W=0，C 為奇數，且 3∣P(n)；
+  (iii) W>0，3∤P(n)，C=0，B 為奇數，且 3^W∣2P(n)−S(n)。
+這項結果不假設 n∣2σ(n)，也不預設 n 的大小。               [trichotomy19]
+
+回到第二節的 m。由 3∤mS(m) 得 m≡1 (mod 3)，故 S(m)≡1，
+A 是偶數且至少有 7，故 A≥2；又 τ(m)≡−1 (mod 3)，所以 B 是奇數，
+C=0。因 3 在 32m 裡沒有因子，將 3^W 整除條件代入
+  769 F(m)=32m(28τ(m)−5)
+即得 w=W≥3 且為奇數，3^w∣28τ(m)−5。                         [Six19.variable]
+全部條件在 Six19.pattern 合併，由 half19 從原方程直接推出。
+conjecture_six19 是這一支不符合條件時的原等價命題，不是無條件原猜想。
+
+五、還卡在哪
+
+只有 k=6 且 n∣2σ(n) 的候選被縮到 Pattern19。τ(m) 的模數雖然能隨 w
+增長，其他指數仍能使 τ(m) 任意大，不能把這個整除式直接讀成矛盾。
+7 已拿掉後，仍需同步處理 S(x)/x 與 F(x)/P(x)，而非只估計其一。
+k=2、4 與原式中 n∤2σ(n) 的部分也沒有全被排除。本輪沒有用外部搜尋
+的「沒找到」代替證明。
+
+六、核驗
+
+A245212Supply19.lean 為 5,607 行獨立單檔，只需 Mathlib。
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+單檔實際編譯 2 分 21.546 秒，退出碼 0，無警告與錯誤。全部 444 條
+定理逐一執行 #print axioms：425 條僅用 propext、Classical.choice、
+Quot.sound；14 條僅用 propext、Quot.sound；5 條僅用 propext。
+另用上輪獨立檔及 19 個新模組逐一編譯，比對 107 條新增定理之公理輸出
+全部一致。原始編譯日誌與完整公理輸出均在壓縮包內。
+
+在同版 Mathlib 專案中：
+    lake env lean -j1 -s 131072 -o A245212Supply19.olean A245212Supply19.lean
+或在解壓目錄：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+模組版則用 lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.Six19.noSecond' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.no13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.force19' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.force37' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.hasSeven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Tail19.div9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.progression' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.trichotomy19' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.variable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Six19.pattern' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.half19' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.conjecture_six19' depends on axioms: [propext, Classical.choice, Quot.sound]

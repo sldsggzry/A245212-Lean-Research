@@ -1,0 +1,153 @@
+OEIS A245212 第二十九輪｜所有至多三種相異質因子的正整數
+
+一、結論
+
+若 n 是正整數，且只有至多三種不同質因子，則
+    a(n)=σ(n)  當且僅當  n 是 2 的冪。               [conjecture_three29]
+因此任何非二冪解至少有四種相異質因子，包括 2。這裡沒有預設 n、
+質數或指數的上限。奇數情形在第 28 輪證完；本輪處理所有剩下的
+三質數偶數，並把兩者合成同一個定理。ω(n)≥4 的一般情形仍未解。
+沒有證明完整原猜想，也沒有找到反例。ω 是相異質數個數，不計重數。
+
+題面：https://oeis.org/A245212
+版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+沿用原定義。下列原始目標僅引述，未作引理使用：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、最大的質數根本不用搜尋
+
+令 P(n)=nτ(n)，F(n)=Σ_{d∣n} dτ(d)，S(n)=σ(n)，H=F−P，L=F−S。
+原式等價於 2P=F+S。假定 x>0，q 是與 x 互質的質數，j≥1，
+n=x q^j 滿足等式。這裡 x 可以含任意多種質因子，q 不必最大。
+置 A=F(x)、B=S(x)、T=2P(x)、E=(j+1)(T−A)−B。
+扣去質數冪的最高項，有
+    q^j E = A F(q^(j−1)) + B S(q^(j−1))。
+所以 E 是正整數。保留兩項各自的最高冪得到下界；另一方面
+    (q−1)F(q^(j−1)) = j q^j − S(q^(j−1))，
+    (q−1)S(q^(j−1)) = q^j − 1。
+直接相乘、相加便得嚴格區間
+    (q−1)E < jA+B ≤ qE。
+這證明了
+    q=⌊(jA+B−1)/E⌋+1。                               [recover29, recoverNat29]
+對每個 x,j 只需查一個值。又 q^j∣A−(q−1)B，故 q∣A+B。檢查器先用
+後一個便宜的整除條件篩掉多數候選，通過後再代回完整的 2P=F+S。
+不能把 q∣A+B 當成充分條件。計算中甚至允許這個候選 q 是合數，
+只用同一組質數冪公式檢驗；這個放寬不會漏掉真正的質數解。
+
+三、三個指數各自有界，無需逐個 n 搜尋
+
+既有定理排除非二冪解只有一種、兩種質因子的情況。若有三種質因子，
+奇數已由第 28 輪排除；剩下的 n 必可寫成
+    n=2^k p^i q^j，   2<p<q 為質數，k,i,j≥1。
+記 y=k+1、X=2^y、C=6y(i+1)(j+1)、W=C(p−1)²。
+
+沿用第 23 輪的狀態：s 是已保留底數的質數，u 是尚未保留底數的遠端
+質數，x 是已完整取入的質數冪。權重 V=Cx·∏_{r∈s}(r−1)²。由
+Special23.four，三質數情形沒有例外。若還有未處理的質數，State23.move
+保證至少有一種操作可做：
+  • r∈s 且 r^(eᵣ+1)≤V。把 r^eᵣ 併入 x，V 至多平方。
+  • r∈u 且 r≤V。把 r 移進 s，V 至多立方。
+
+這次歸納時一直盯著指定的質數 d：只要它還沒併入 x，當前的
+d^(e_d+1) 的平方至多為 V^(2^|s|·6^|u|)。原因是若這一步已取出 d，
+只用 V² 就夠；否則把 d 留給下一步，平方或立方恰好由 2^|s|·6^|u|
+的相應下降抵消。                                  [State23.focus29]
+用 s={2,p}、u={q}、x=1 得
+    X, p^(i+1), q^(j+1) 各自 ≤ W^12。                  [Binary29.budget]
+
+另一方面，舊定理給 k<2p。令 m=p^i q^j，由整式恆等式
+    (X−1)L(m)=yX H(m)
+及 X≥y+1 得 L(m)≤(y+1)H(m)。精確展開
+    L(m)=pHₚ S_q+qH_q Sₚ+pqHₚ H_q，
+    H(m)=Hₚ S_q+H_q Sₚ+(p+q−1)Hₚ H_q；
+下標代表相應完整質數冪。可見 pH(m)<2L(m)，故 p<2(y+1)。
+
+第 23 輪的 n≤(6·432³)^432<2^12500 給初始 k,i,j<12500。
+若 k,i,j<M，則 W^12≤[6M³·(2(M+1))²]^12。逐次以整數比較右邊
+與 2^880、2^650、2^620，將 M 從 12500 壓到 880、650、620。
+所以三個指數全部 <620，p≤1241。                     [Binary29.cap]
+
+四、避免掃過矩形網格的大量空格
+
+(1) 若 y<p，利用 3y≤2(X−1)，並比較上述展開式，得到
+    3pq ≤ (3y+2)(p+q−1)，
+    q ≤ Q=⌊(3y+2)(p−1)/(3(p−y)−2)⌋。
+用 s={2,p,q} 重用前述帶指定質數的歸納，令 V=WQ²，則
+    max(X,p^(i+1),q^(j+1)) ≤ V^4，
+    min(X,p^(i+1),q^(j+1)) ≤ V。
+若 y≥p，改取 V=W³。當 q≤W 時同理；若 q>W，先前 s={2,p} 的
+第一步保證 X 或 p^(i+1) 至多 W，最大項則用 W^12。   [Binary29.box]
+
+(2) 初取 i+1,j+1≤m=620，把 C 中的 (i+1)(j+1) 換成 m²，
+得較大的 V。由 p^(i+1),p^(j+1)≤V^4 可收緊共同上限，連做兩次。
+用 10 步整數二分提出 h，只有 p^(h+1)>V^4 驗證成功才能採用；
+否則回退到 ⌊log₂(V^4)⌋ 除以 ⌊log₂p⌋ 的向下取整。log₂ 在 Lean
+是整數位長計算，沒有浮點誤差。若 X 和 p^(i+1) 都大於 V，
+再用上式最小項約束把 j+1 壓到 p^(j+1)≤V 對應的上界。
+                                                   [log29_high, Binary29.reach]
+
+(3) 若 y>p，由 kH(m)<P(m)−S(m) 得 (y−p)Hₚ<Sₚ，配合
+    p(p−1)Hₚ=[i(p−1)−1]Sₚ+i+1，
+推出 (y−p)i≤p。                                     [Binary29.spread]
+另從 s={2}、u={q}、x=p^i 出發。令 Z=C p^i，若 X>Z，則 q≤Z。
+把 q 併進 s 後，要麼 X≤Z(q−1)²，要麼 q^j≤Zq 再得 X≤Z q^j。
+三種情況均有 X≤Z³，可在 j 未確定時用其上界檢查。   [Binary29.third]
+
+(4) 奇質數的偶次冪有奇數 S；若相應的 F 也奇，指數必為 4 的倍數。
+若指數為奇數，已有 odd_gain25：F=cu，u 奇，2c 同時整除 S 與 P。
+因此兩個奇指數會使 2P−S 除掉兩個 c 的乘積後為偶數，F 除後卻奇。
+只有一個奇指數時，另一個偶指數的 F 必須偶；兩個偶指數時 F 都必須奇。
+故 (i,j) 只剩 (0 mod 4,0 mod 4)、(2 mod 4,奇)、(奇,2 mod 4)。
+                                                   [Binary29.phase]
+
+五、檢查範圍與交付
+
+p=2t+3，0≤t<620。只需用 2 至 min(p−1,35) 的試除篩，不會漏掉質數。
+對每個 p，從 max(2,⌊p/2⌋) 到 min(620,2p) 走過 y，再應用上述界。
+獨立 Python 統計：202 個 p、15,068 個通過尺度檢查的 (p,y)、
+146,495 個 (p,y,i) 前綴、635,591 個尾指數格。522,641 格 E>0
+且算出的 q>p，1,988 格再過 q∣A+B，真正代回原式成立者為 0。
+這些數字來自 counts.py、counts.log，供核對工作量，並非 Lean 的前提。
+
+初版只用整數位長商，曾有 779,143 格、2,821 次代回；把 14 段合在
+同一個 Lean 行程跑，5 分 59 秒後該行程被系統終止，沒有算作證明。
+改用上面的二分與末端整數檢查後網格更小，且各段獨立編譯。分段覆蓋
+不是用外部名單作假設：每一段以 decide +kernel 計算，complete29
+證明 14 段聯集涵蓋 0≤t<620。Binary29.stripe、three_cases29
+再把檢查器與原式連起來，最後導出 support_four29、conjecture_three29。
+
+六、重建與審計
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+交付以完整模組版為準。為避免高峰記憶體衝突，停止了額外的單檔合併
+編譯，未把它算入驗證。ZIP 含原始 .lean 及每一模組的編譯紀錄，不需
+下載任何前輪檔案。主入口 A245212R29Main.lean 依賴同包的其他模組，
+不能只下載這個入口就當成自足單檔。
+
+共 44 個已編譯模組（第 26 輪基底 1、第 28 輪 10、本輪 33），
+14,355 行 Lean，927 條 #print axioms，其中本輪 78 條。44 個模組均退出
+0、無警告、無錯誤。依賴公理統計：857 條使用 propext、Classical.choice、
+Quot.sound，28 條使用 propext、Quot.sound，41 條只用 propext，
+1 條無公理。14 個分段的公理輸出都只有 propext，14 段實測編譯時間
+合計 360.664 秒，不含其他模組。主入口編譯 6.556 秒，退出 0。
+合併日誌按依賴順序串接各次成功編譯原文，並非一次全新整包重編的計時。
+
+在已配置相同 Mathlib 的環境，把完整壓縮包解開後，在解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+按需重算外部工作量：python3 counts.py。只是核對統計，不是編譯所需。
+
+核心定理公理原文：
+'OeisA245212.conjecture_odd_three28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.State23.focus29' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Binary29.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.recover29' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Binary29.phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Binary29.spread' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Binary29.third' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Binary29.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.complete29' depends on axioms: [propext, Quot.sound]
+'OeisA245212.Binary29.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.support_four29' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.conjecture_three29' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,45 @@
+Independent-R02 | A245212 | 有界分母下的指数次序统计
+状态：B/C（条件性无限类排除及必要条件）；不是完整证明，未获反例。
+独立文件，未修改原研究线。确认过 Brief、Primary、Evidence，并沿用 Primary 中 R26 单文件的题面和基础引理。原猜想对所有正整数，不对猜想本身引入额外假设。
+
+1. 主结论（Lean 实编）
+设 n>0 命中：a(n)=σ(n)，即 F(n)+S(n)=2P(n)。其中 T=τ，S=σ，P(n)=nT(n)，F(n)=Σ_{d|n}dT(d)。
+写 I(n)=S(n)/n=z/s，z,s 正整数，可不约分。记 r=ω(n) 为不同素因子个数，h_p=v_p(n)+1 为每个素数幂块长度，c_B(n)=#{p|n:h_p≤B}。
+递推：
+  H(0,M)=6M+1；
+  H(j+1,M)=max{B,H(j,M·B^(B+2))}，B=(j+7)M+1。
+对任何 j≥0，只要 r≥j+2，则
+  z≤Z  ⇒  c_{H(j,Z)}(n) ≥ j+1；
+  s≤d  ⇒  c_{H(j,4d)}(n) ≥ j+1。
+这是对第 j+1 小的块长度（不是按素数大小排序）的上界，独立于 r 及其余指数，且不需要预先固定支撑。第二行用 I<4，因此 z<4s。Lean：uniform_numerator、uniform_denominator、c_eq_card。
+不限制分母也有：若所有 v_p(n)≥B>0，则 B(S(n)−2n)<6S(n)（global_strip）。例如 I≥5/2 必有指数≤29（half_strip，不声称这是该特例最优界）。配合 R26 先前对非二幂 I>2 的结论，若存在最小指数趋无穷的反例序列，则 I→2⁺（此序列表述为直接推论，未另作极限形式化）。
+
+2. 证明骨架（对应 .lean 中的定理）
+引入 K(n)=T(n)S(n)−F(n)。局部精确式 (p−1)K(p^e)=S(p^e)−(e+1)，且 S(p^e)−p^e≤K(p^e)≤2(S(p^e)−p^e)。互素 x,y 有
+  K(xy)=K(x)T(y)S(y)+F(x)K(y)。
+由此推出：
+(a) K(n)≥S(n)−n。存在一块 h>B 则 T(n)>B。存在至少两块 h>B 则 K(n)≥B(S(n)−n)，无须其他块也长。（T_large、K_large）
+(b) 若没有同时 p≤B 且 h_p≤B 的块（记 sparse B n），则
+  B n K(n) ≤ T(n) S(n) [c_B(n)n + 2(S(n)−n)]。
+局部：h>B 用 BK≤2T(S−p^e)，h≤B 用 p>B⇒BK≤S；乘法合并的松弛量是 2T(x)S(x)T(y)S(y)(S(x)−x)(S(y)−y)≥0，见 K_upper。
+(c) 把 n=bm，(b,m)=1。对子数 m 有 S(m)<4m，故在 sparse B m 及 c_B(m)≤j 下，BK(m)≤T(m)S(m)(j+6)。
+(d) 令整数 U=zF(b)−2sT(b)S(b)。耦合恒等式（coupled）：
+  U·T(m)S(m) = z F(b) K(m) − z S(b) S(m)。
+若 ω(m)≥j+2、c_B(m)≤j，取 B>z F(b)(j+6)。假定 sparse B m，则
+  U<0：−U≥1，故 T(m)≤zS(b)<B，与 (a) 冲突。
+  U>0：U≥1，(c) 迫使 B≤zF(b)(j+6)，矛盾。
+  U=0：F(b)K(m)=S(b)S(m)，故 B(S(m)−m)≤K(m)≤S(m)。又
+       z b(S(m)−m)=(zb−s S(b)) S(m)≥S(m)，
+       因 m>1 使左边严格正，括号是正整数。但 B>zb。亦矛盾。
+因此 m 必有一块同时 p≤B、h_p≤B（force_block）。这步不是仅找到小指数；同时控制素数才可继续收缩。
+(e) 将该块 p^e 从 m 移入 b，新前缀仍与余块互素；若 zF(b)≤M，则 zF(bp^e)≤M B^(B+2)，因为 F(p^e)≤T(p^e)S(p^e)≤(e+1)^2 p^e。对 j 归纳：如果小块已超过 j，结论成立；否则剥一块递归到 j−1。初始 b=1 即得统一结果。详见 prefix_step、uniform_prefix。
+
+3. 与 R26 及 Independent-R01 的差异与局限
+R26 固定 ω 给出所有指数和 n 的有效上界；这里不固定 ω，只约束分母或分子及第几个次序统计量，未将固定 ω 有限性说成已枚举。R01 的公共因子条件在各块约化分母互素时可能退化到 1；这里不使用那个公因子，而用全局耦合和正整数间隙。全局条带也不依赖有限模筛。
+不能倒推：对给定 j 的 H 随 j 急剧增大；存在不少短块不能推出所有指数有统一帽，反例的 I 也不保证有界分母。若新加入的块持续很短，(b) 的 c_B 项不会消失；若 z 无界，(d) 的整数间隙相对尺度会趋零。无穷多短块、或分母增长，都还可能存活。故尚无 ω 绝对上界，也没有反例。
+下步：从无分母约束的前缀/后缀交换，结合局部素因子赋值，寻找能强制短块总量受限的机制；优先找能规避 R14 固定模障碍的自适应关系。
+
+4. 复验
+独立单文件 Independent-R02.lean，基于 Google Formal Conjectures 的原 a 定义，开头保留许可证和原问题陈述供对照，未引入未证目标。基础引理来自 R26 独立文件；新内容位于 namespace OeisA245212.IndependentR02。
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474；在已配置该 Mathlib 的环境执行 lean -j1 -s 131072 Independent-R02.lean。
+实测退出码 0，无错误和警告，67 次 #print axioms（包括沿用基础引理）均只列 propext、Classical.choice、Quot.sound。原始日志和逐项输出另附。无外部计算证书依赖。

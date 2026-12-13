@@ -1,0 +1,132 @@
+OEIS A245212 第二十二輪｜對任意多個質數同時截尾，得到根基數界
+
+一、結果和範圍
+
+沒有證完猜想，亦沒有找到反例。這次不再只取兩個質數，可對解中任何
+非空的相異質數集合一次處理，質數 2 和指數 1 都無須例外。
+
+設 n 是非二冪正整數解。R=rad(n) 是所有相異質因子的乘積，r=ω(n) 是
+相異質因子的種類數。已在 Lean 證成
+    n ≤ R^((r+4)·2^(r+1))。                                 [radical_height22]
+特別地，最大質因子 q 在 n 中的指數至多 r(r+4)·2^(r+1)，與 q 的大小
+無關。因為 q^e≤n 且 R≤q^r。                                 [top_exponent22]
+固定質數集合時，原題等價於只在這個界內檢查。                [finite_strip22]
+
+更一般地，任取非空集合 s⊆{p:p∣n}，令 p^eₚ 是 p 在 n 中的完整冪，
+    n=x·∏_{p∈s}p^eₚ，R=∏_{p∈s}p，r=|s|，T=∏_{p∈s}(p−1)。
+此處 R、r 都只計所選的質數，x 可以含任意多種其他質數。證得兩個界：
+    min_{p∈s} p^(eₚ+1) ≤ 2r x τ(n) T²；                      [min_block22]
+    n x ≤ [R^(r+4) x τ(x)]^(2^(r+1))。                       [block_height22]
+第二個界的右側完全不含所選質數的未知指數。取 x=1 即得到第一段結果。
+它的用途不同於前一輪：若只取兩塊，第二十一輪次數更低；若取幾十塊，
+這次無須預設其他塊的指數即可同時給出限制。
+
+題面：https://oeis.org/A245212
+Google Formal Conjectures 固定版本：
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+原始定義保持不變。原始命題僅引述，沒有當作已證前提：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、主項與誤差分離
+
+記 S(n)=σ(n)，P(n)=nτ(n)，F(n)=Σ_{d∣n}dτ(d)。原式是 F(n)+S(n)=2P(n)。
+對 i∈s 以質數 i 本身作索引，令
+    hᵢ=eᵢ+1，bᵢ=i−1，uᵢ=bᵢ hᵢ−1，Yᵢ=i^hᵢ，wᵢ=uᵢ Yᵢ；
+    K=R F(x)，N=R T S(x)，D=2 x τ(n) T²。
+利用 F、S、P 的積性及質數冪公式，精確地得到
+    K∏(wᵢ+1)+N∏(Yᵢ−1)=D∏Yᵢ。                              [Block22.cancel]
+將兩個括號中的 ±1 全部去掉，得到整數主項係數
+    Z=K∏uᵢ+N−D。
+如果 Z≠0，就可以用 |Z|≥1 定量估計。問題在於 ±1 引起的變化方向不同，
+截尾前後有可能恰好相等，必須證明這種抵消不存在。
+
+三、關鍵：Z 對每一個非空 s 都不可能為零
+
+一種質數時，Z=0 使 F(x)=(p−1)S(x)。這與早已證成的單質數方向
+剛性矛盾，除非 n 是二冪。兩種質數時即上一輪 Pair21.notzero 的結論。
+以下處理 r≥3，沒有各指數的額外前提。
+
+對正的 Yᵢ、wᵢ，兩條有限乘積不等式
+    ∏(wᵢ+1) ≥ ∏wᵢ + Σᵢ∏_{j≠i}wⱼ，
+    ∏(Yᵢ−1) ≥ ∏Yᵢ − Σᵢ∏_{j≠i}Yⱼ
+分別來自展開正增量和逐項估計負增量。Lean 以有限集合歸納證明它們。
+設
+    Cᵢ=K∏_{j≠i}uⱼ，gᵢ=(Cᵢ−N)∏_{j≠i}Yⱼ。
+若 Z=0，則由第二節精確式可得 Σgᵢ≤0。                       [Block22.tangent]
+
+取 Q=max s。因 Q≥3，Q∤x 且 Q∤T，從 Z=0 模 Q 立刻得到 Q∣τ(n)。
+情況 A：Q∣τ(x)。則 F(x)>(Q−1)S(x)；每一項 uⱼ≥bⱼ，所以 Cᵢ>N，
+全部 gᵢ 嚴格為正，不可能。                                [Block22.forceTau]
+情況 B：存在 j∈s 使 Q∣hⱼ，特別是 eⱼ≥Q−1。故對每個 i≠j，
+uⱼ/bⱼ≥eⱼ≥i−1，從而 Cᵢ≥N。現在只需對付可能的負項 gⱼ。
+
+從 s 去掉 j 後至少還有兩個質數，選出其中一個奇質數 t，再選 i≠t,j。
+因為 uₜ/bₜ=hₜ−1/(t−1)≥3/2，故 Cᵢ≥3N/2。若 Cⱼ≥N 已可結案。
+若 Cⱼ<N，用 uᵢ/bᵢ≥eᵢ 推出 hᵢ<j，特別 j≥3。這時
+    2Yᵢ≤i^(hᵢ+1)≤Q^j≤j^Q≤j^hⱼ=Yⱼ。
+第三個不等式是對 3≤j≤Q 有 Q^j≤j^Q 的初等冪比較。
+於是 gᵢ≥(N/2)∏_{ℓ≠i}Yℓ 足以蓋過 gⱼ 的全部負值；而 Cⱼ 嚴格為正，
+所以 gᵢ+gⱼ>0。其他項非負，仍使 Σgᵢ>0，矛盾。
+                                                     [Block22.swap，Block22.universal]
+
+四、由非零整數得到第一個定量界
+
+令 M=min Yᵢ，Y=∏Yᵢ。若 Z<0，則
+    Y ≤ K[∏(wᵢ+1)−∏wᵢ] ≤ K Σᵢ∏_{j≠i}(wⱼ+1)。
+每個 wᵢ+1≥Yᵢ≥M，兩側乘以 M，便得 M Y≤r K∏(wᵢ+1)≤r D Y。
+若 Z>0，則
+    Y ≤ N[∏Yᵢ−∏(Yᵢ−1)] ≤ N Σᵢ∏_{j≠i}Yⱼ。
+同理 M Y≤r N Y≤r D Y，其中 N≤D 源自 S(x)≤P(x) 和 i≤(i−1)hᵢ。
+兩者均得 M≤rD=2r x τ(n) T²。                            [Block22.min]
+
+五、如何一次消掉所有未知指數
+
+固定 C=2rτ(n)。將第四節給出的 i 移出 s，令 x'=x i^eᵢ，T'=T/(i−1)。
+餘下集合的大小不會增加，且 n 不變；可繼續用同一個 C。每一步
+    C x' (T')² ≤ (C x T²)²。
+重複 r 次至 x'=n、T'=1，故 n≤(C x T²)^(2^r)。             [Block22.ladder]
+
+此時 τ(n) 仍在右側。令 L=2^(r+1)，對指數 e 和質數 p 有
+    e+1 ≤ L(⌊e/L⌋+1) ≤ L·2^⌊e/L⌋，故 (e+1)^L≤L^L p^e。
+逐個相乘，記 A=n/x，τₛ=τ(A)。因 L^r=(2^r)^(r+1)≤R^(r+1)，可得
+    τₛ^L ≤ [R^(r+1)]^L A。                                   [Block22.absorb]
+另一方面 2r≤2^r≤R、T≤R、τ(n)=τ(x)τₛ。將前一段的界平方可得
+    n² ≤ [R³ x τ(x)]^L · τₛ^L ≤ [R^(r+4) x τ(x)]^L A。
+消去 A 即得 n x 的界，全程只用整數算術。
+
+六、還差的部分
+
+以上結果把每個固定質數集合的全部解限制在一個顯式區間內，但不代表
+區間內沒有非平凡解。就算改用第十五輪的固定種類數上界，種類數本身仍
+有無限多種選擇。新的非抵消論證處理了「截去質數冪的尾項」，還沒有
+同時處理「把質數底數本身替換成無窮遠極限」的所有情況。後者會留下
+一個單獨截尾質數與遠方質數互相抵消的輔助方程，不能直接套用本輪定理。
+
+七、驗證
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+
+獨立單檔 A245212Radical22.lean，8,345 行，重編 2 分 44.493 秒，退出 0，
+無任何警告、錯誤。625 條 #print axioms 逐一核查，602 條只用 propext、
+Classical.choice、Quot.sound；18 條只用 propext、Quot.sound；5 條只用
+propext。14 個新增模組的 62 條與獨立單檔公理輸出逐一比對一致。
+同版 Mathlib 專案下，在目錄執行：
+    lake env lean -j1 -s 131072 -o A245212Radical22.olean A245212Radical22.lean
+或到解壓目錄：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.Block22.min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Block22.universal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.min_block22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Block22.ladder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.ladder22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.local_weight22' depends on axioms: [propext, Quot.sound]
+'OeisA245212.block_height22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.radical_height22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.top_exponent22' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.finite_strip22' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,160 @@
+OEIS A245212 第二十輪｜質數彼此怎樣限制指數
+
+一、結論
+
+尚未找到反例，也沒有完整證明。這輪從分母 2 回到一般原方程，沒有
+預先限制質因子個數、質數大小或指數。
+
+第一個結果是全域的。設非平凡解 n=2^k m，m>1 為奇數。對每個質數 p∣m，
+都必有另一質數 q∣m，其精確指數 b（即 q^b∥m）不被 p²(p−1) 整除。
+若 p∤k+1，p² 還可換成 p。這排除了把其餘所有質數的指數調成同一類
+整倍數的做法。譬如 m 中有 3，就不能讓其他指數全是 18 的倍數；
+若 k+1 不被 3 整除，其他指數甚至不能全是 6 的倍數。
+見 clock_obstruction20、Hit18.crossOne20、Hit18.collapse20。
+
+第二個結果是局部的精確計數。固定相異質數 p,q 且 p∤q−1。對任意整數
+A,B，只要 p∤A，則在每個固定的 b=r+(p−1)t 類內，
+    t ↦ A F(q^b)+B σ(q^b) （mod p^d）
+是模 p^d 的一個置換。換句話說，任給一個目標餘數，t 有且只有一個
+餘數類，不只「至多一個」。見 permutation20、unique_class20。
+
+第三個結果把兩邊的置換和實數方向的單調性合併。給定 p<q 兩個質數，
+任意正整數 x 與 pq 互質，若 p∤q−1，且 p、q 均不整除 F(x)，則
+    n=p^e q^b x，e,b≥1，a(n)=σ(n)
+的解對 (e,b) 數量至多 q+2p−4。此上界完全不含 x 的大小、質因子個數、
+指數或約數個數。例：p=3、q=5 且 gcd(x,15)=gcd(F(x),15)=1 時，
+無論 x 多大，解對至多 7 組。這不是說已找到其中任何一組。見 two_indices20。
+
+題面：https://oeis.org/A245212
+固定版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+定義 a 原文不動。原題引文（沒有拿來當假設）：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+以下記 S=σ，P(n)=nτ(n)，F(n)=Σ_{d∣n} dτ(d)，H=F−P，L=F−S。
+三個函數 P,F,S 各具積性。原等式等價於 2P(n)=F(n)+S(n)。
+
+二、為何其他質數的指數不能全部同步
+
+精確的「不改變局部餘數」條件如下。取相異質數 p,q，p 為奇數，d>0。
+    S(q^b)≡F(q^b)≡P(q^b)≡1 (mod p^d)
+    ⇔ p^d∣b 且 q^b≡1 (mod p)。                         [period20]
+從左到右，先由 (q−1)S(q^b)=q^(b+1)−1 得 q^b≡1 (mod p^d)，
+再用 P(q^b)=(b+1)q^b 即可。反向不是把 q−1 當單位，它可能含 p。
+寫 b=u p^d，由費馬同餘知 q^u≡1 (mod p)。把長度 u 的冪和重複 p 次：
+每次拼接時 S−1 和 F−1 的新項分別是
+    q^v(S(q^u)−1)，   q^v[F(q^u)−1+v(S(q^u)−1)]，
+其中 v 是已拼接的長度。若原來 S−1、F−1 都被 p^j 整除，則拼 p 次
+後的兩項都被 p^(j+1) 整除：因 q^v≡1 (mod p)，可在新項裡以 1 代替；
+剩餘係數用到 p 和 p(p−1)/2。如此重複 d 次。最後利用
+qP=S+(q−1)F（此式限本質數冪），補回 P 的同餘。
+Lean 的 repeatedly20、lift20 用整數整除處理，沒有除以模 p 的零元。
+
+把 n 的奇部寫作 m=p^e x，p∤x，e>0。令
+    M=2^(k+1)−1， E=k·2^(k+1)+1，
+    C=E−(p−1)M=(k+1−p)2^(k+1)+p。
+由原式和 (p−1)H(p^e)=P(p^e)−S(p^e)，有精確投影
+    C S(x) H(p^e)
+      =(E+M)P(p^e)[P(x)−S(x)]−E F(p^e)[F(x)−S(x)]。    [projection20]
+其中 H(p^e)、F(p^e) 皆為模 p 的單位。故對 1≤a≤e 有
+    p^a ∣ E L(x)  ⇔  p^a ∣ C S(x)。                      [transfer20]
+
+還能把右邊的 C 徹底消掉：
+    p∤k+1 時，右側就是 p^a∣S(x)；                       [Hit18.loss20]
+    p∣k+1 時，右側就是 p^(a−1)∣S(x)。                  [Hit18.resonant20]
+理由是 p∣C ⇔ p∣k+1，而前輪 k<2p 使 k+1 只可能為 p 或 2p。
+若 k+1=p，C=p；若 k+1=2p，C=p(2^(2p)+1)，費馬同餘使括號 ≡5 (mod p)。
+所以 p²∣C 只能在 p=5、k=9。這時 e≥2 將迫使 f(2^9)f(5²)>2
+（f=F/P），與解的 f(n)<2 矛盾，故 e=1，仍不影響以上等價。
+
+若其餘所有 q^b∥x 的 b 皆被 p²(p−1) 整除，則 period20 使
+P(x)、F(x)、S(x) 都 ≡1 (mod p²)。代入投影，連 e=1 也迫使 p²∣C。
+唯一例外 p=5、k=9、e=1 又要 F(x) 為偶數。但對所有 q^b∥x，
+4∣b 使每項 F(q^b) 均為奇數，矛盾。故第一個結果成立。若 p∤k+1，
+把兩位的模數降為一位，同一證明立即給更強的限制。見 conjecture_clock20。
+這裡每個 p 都有一個 q，但沒有斷言這些 q 互異，不能把它誤當成嚴格下降鏈。
+
+三、怎樣得到完整置換
+
+令 W(b)=A F(q^b)+B S(q^b)。清分母得
+    (q−1)²W(b)
+      =[A(q−1)(b+1)+B(q−1)−A]q^(b+1)−[B(q−1)−A]。
+若 q^b≡q^c (mod p) 且 b≡c (mod p^j)，則
+    q^b≡q^c (mod p^(j+1))。
+其中關鍵是：當 z≡1 (mod p)，1+z+⋯+z^(p−1)≡0 (mod p)，因而
+每升一次 p 次冪至少多一位。這在 grow20、raise20 內證明。
+
+所以，若 W(b)≡W(c) (mod p^d)，從 j=0 開始，已知 b≡c (mod p^j)
+就能把上式右側兩個 q 的冪視為相同，精確至下一位；剩下
+    A(q−1)(b−c)q^(b+1) ≡ 0 (mod p^(j+1))。
+因 A、q、q−1 都是單位，b≡c 就多一位。反向亦成立。故在 q^b、q^c
+模 p 相同時，W 同餘等價於指數同餘。見 weight_iff20。
+令 b=r+(p−1)t，費馬同餘保證前提；p−1 是單位，所以 t 的同餘也等價。
+有限集合到自身的單射必滿射，於是每個模 p^d 目標都有唯一一個 t 類。
+
+四、兩個置換如何給出線性上界
+
+對 n=p^e q^b x，原式在 p^e 上要求
+    p^e ∣ F(x)F(q^b) − (p−1)S(x)S(q^b)。
+這可由第二節投影在去掉 2 的冪之前直接推出，見 obstruction20。
+套用置換且對調 p、q。若 (e,b)、(f,c) 都是解，則
+    e≡f (mod q−1) ⇒ e≡f (mod q^min(b,c))，
+    b≡c (mod p−1) ⇒ b≡c (mod p^min(e,f))。             [Grid20.index]
+這種「小模數相等迫使大模數相等」比單純排除幾個餘數強。
+
+還要用一個不靠同餘的符號關係。令 D=2P−F−S。在任一質數方向
+    D(p^e y)=P(p^e)D(y)−H(p^e)[F(y)−(p−1)S(y)]。
+比值 H(p^e)/P(p^e) 隨 e 嚴格增加；F(q^b)/S(q^b)>b。因而若 b≥p−1，
+從解 (e,b) 把 e 加到 f>e 會使 D 嚴格為負。接著若 f≥q−1，再把
+b 加到 c>b，D 仍為負。故這樣的兩個點不可能同為解。固定一個指數時，
+另一個指數亦至多取一值，由前輪的單質數方向論證重證。
+見 Grid20.diagonal、Grid20.sameFirst。
+
+把平面分區計數：
+  ① b≥p−1 且 e<q^b。此區每個 e mod(q−1) 至多一解。否則設 e<f，
+     那 f−e≥q^min(b,c)，但 f<q^c，故 b<c，且 f≥q−1，與上段矛盾。
+  ② 對調 p、q，即 e≥q−1 且 b<p^e。每個 b mod(p−1) 至多一解。
+     兩區重疊時歸入第一區。
+  ③ 若兩區都不屬，必有 b<p−1：否則 e≥q^b>b，進而 e≥q−1、
+     b<p^e，應落入第二區。餘下 b=1,…,p−2 各至多一解。
+總計至多 (q−1)+(p−1)+(p−2)=q+2p−4。Lean 直接構造每個解的
+整數編碼，證其單射，故任意有限解集都不超過此界。
+
+五、還欠甚麼
+
+質數相依的模數可以識破某些固定模數看不出的指數，但第一節只是
+必要條件，不會排除含很多小指數的任意支撐。置換本身甚至說明單獨
+一個正則的局部方程永遠容許一個指數類；還需把不同質數的條件聯立。
+雙指數的結果控制的是數量，不提供全部位置，更不保證數量等於零。
+此外，若 p∣F(x) 或 p∣q−1，置換的單位條件未必成立。下一個具體方向
+是把兩個質數冪同時截尾，把剩餘式量化為只依賴 p、q、x 的高度上界；
+此計畫不列作已驗證結論。
+
+六、驗證
+
+A245212Clocks20.lean 為 6,765 行獨立檔，保留原定義及所需先前證明。
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+實編 2 分 30.788 秒，退出碼 0，沒有警告或錯誤。全部 519 條定理
+逐一 #print axioms：499 條僅用 propext、Classical.choice、Quot.sound；
+15 條僅用 propext、Quot.sound；5 條僅用 propext。另編譯 18 個模組
+及核對其中 75 條定理的公理輸出；其中 Axis 的 9 條是前輪已有的
+單質數方向引理，為了單檔重建而改名納入，不算新的數學進展。
+
+同版 Mathlib 專案下：
+    lake env lean -j1 -s 131072 -o A245212Clocks20.olean A245212Clocks20.lean
+或到完整包解壓目錄：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。
+
+
+核心定理公理原文：
+'OeisA245212.period20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.loss20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.resonant20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.cross20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.weight_iff20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.permutation20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.unique_class20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.clock_obstruction20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.conjecture_clock20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.two_indices20' depends on axioms: [propext, Classical.choice, Quot.sound]

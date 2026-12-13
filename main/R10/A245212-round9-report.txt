@@ -1,0 +1,153 @@
+OEIS A245212｜第九輪：完整排除 2211 排列
+
+結論：對任意 k≥0、相異奇質數 x<y<z<w，
+    a(2^k x² y² z w) ≠ σ(2^k x² y² z w)。
+這次沒有預設質數上限，沒有「在某張名單裡」的前提，也不依賴前次 C++
+保留名單的完備性。Lean 最終定理：all_2211_9。
+
+這不是原猜想的完整解答。前面已證，若非二次冪解的奇部 m 恰有六個質因子
+（計重數），則 m=p²q²rs，p,q,r,s 為相異奇質數，r,s≡1 mod 4。
+這次的新限制是
+    min(r,s) < max(p,q)。
+也就是說，兩個只出現一次的質數，至少有一個要小於某個平方質因子的底數。
+Lean：must_interlace9、six_interlace9。全稱下界仍是 Ω(m)≥6，並非 ≥7。
+
+題面沿用原文
+https://oeis.org/A245212
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+這是原題引文，不是本輪已證命題。沒有重定義 a，沒有把原猜想當成前提。
+第七輪主檔及第八輪伴隨檔按原始雜湊核對，同包附上。
+
+一、補上的缺口
+
+第八輪已在 Lean 逐行排除 29,142 個外部保留的前綴，卻沒有證明外部程序
+未漏行。這次沒有再往名單裡添資料，而是證明：如果存在一個真解，它必定
+在這個新檢查器中觸發失敗。由內核驗證所有層都返回成功，就得到矛盾。
+就算上次的外部程式遺漏了候選，本次結論也不受影響。
+
+寫 h=k+1，X=2^h，α=(h−1)X+1，β=X−1，F(t)=Σ_{d|t}dτ(d)，
+S(t)=σ(t)，P(t)=tτ(t)。原等式給出 hX P(m)=α F(m)+β S(m)。
+設 m=x²y²zw，並記
+    G=36hXx²，V=α F(x²)，W=β S(x²)，g=G−12V−W，
+    v=V(3y²+2y+1)，w₀=W(y²+y+1)，u=36x²y²，
+    A=Gy²−4v−w₀，B=2v+w₀，C=v+w₀。
+有解必須 g>0、A>0，且
+    A z w = B(z+w)+C。                                         (1)
+Lean：constraints_of_eq9 由原始 a 和質數分解推出完整的必要條件。
+
+二、第二質數的更窄上界
+
+第一質數仍用既有的 near_bound：
+    x≤1+⌊4hX·36/(35β)⌋。
+展開 A>0 得 gy²>(8V+W)y+4V+W，所以
+    y > max(x,⌊(8V+W)/g⌋)。
+舊上界為 1+⌊3G/g⌋。利用 y<z<w，(1) 兩邊同除以 zw 可得
+    A y² ≤ 2B y+C。
+實際證明使用整數交叉相乘。代入 A,B,C 並展開得到
+    g y⁴ ≤ (20V+3W)y³ + (15V+4W)y² + (6V+3W)y + V+W。
+末三項的和 ≤ (22V+8W)y² ≤ 8(8V+W)y² < 8gy³。
+因此採用安全上界
+    y≤Y=⌊(20V+3W)/g⌋+8。
+這個區間來自嚴格推導，不是把搜尋看到的最大 y 倒填回去。
+Lean：linear_tail9、next_window9。
+
+三、為何可以整行、整段跳過
+
+真解必須同時符合
+    4u<X ⇒ z≤4hu+1，
+    4uz<X ⇒ w≤2huz+1，
+    X≤2uzw。
+對任意上界 U≥uz 都有
+    X≤4U(2hU+1)。                                               (2)
+證法分情形：4U≥X 時顯然；否則 w≤2hU+1，代入第三式即可。
+若只知 u≤u₀=36x²Y²，取 U=u₀(4hu₀+1)，同一界依然有效：
+4u₀≥X 直接成立，否則有 z≤4hu₀+1。故 (2) 失敗就排掉整行。
+
+每段有 128 個奇數，首尾為 l=256j+1、r=l+254。由多項式的縮放單調性，
+A(l)≤A(y)。若 A(l)>0，則
+    z≤1+⌊2Gy²/A(y)⌋≤1+⌊2Gr²/A(l)⌋。
+因此可用 U=36x²r²(1+⌊2Gr²/A(l)⌋) 再試 (2)。若 A(l)=0 或這個
+整段判準不夠強，就逐個檢查。同一段在首尾可能多包含幾個區間以外的數，
+但不可能漏掉其中的奇數。對質數篩使用常數 wheel9，內核先驗它整除 509!，
+再證明每個大於 509 的質數必與它互質；小數沿用已證的 rGood_prime。
+Lean：A9_mono、last_envelope9、line_envelope9、block_envelope9、
+wheel9_dvd、prime_in_factorial9、candidate9_prime。
+
+四、末兩個質數不用逐個枚舉
+
+設 L=max(y,⌊B/A⌋+1)，則 z≥L。由 (1) 和 Aw>B，
+    w≤R=⌊(BL+C)/(AL−B)⌋。
+若 R≤L，與 w>z 矛盾。又由第一輪的等式及第七輪的約分週期，
+    M=X·h/gcd(h,β) ≤ F(m)−S(m) ≤ 2uzw。
+所以 2u(1+⌊2Gy²/A⌋)R<M 的位置也不可能有解。
+最後調用第八輪的和同餘證書。這次乘數在 Lean 內計算，並經通用定理
+sumReject8_false 再驗。給錯乘數只會令核驗失敗，不會錯排真解。
+對候選和 s=z+w，必須通過完全平方判別式 s²−4(Bs+C)/A=(z−w)²。
+Lean：partner_upper9、terminal9_fails、block9_fails、line9_fails、
+layer9_fails。這條證明鏈確保只要有真解，該層不可能返回成功。
+
+五、從有限範圍到所有 k
+
+第八輪 ordered_layers8 已排除 k≤23 或 k≥617。中間恰是 h=25…617，
+共 593 層。內核分七個首尾銜接的區間驗證：
+    25…60、61…99、100…129、130…165、166…260、261…411、412…617。
+較重的個別行先分段核驗，另對同層其餘行做全檢；span_layer9 再驗
+分段起點和段數，並把兩部分合併。full_span9 證明整個 [25,618) 已覆蓋，
+finish2211_9 把它與其餘 k 接起來。最終 all_2211_9 的假設只有四個奇質數
+及其順序，沒有任何外部資料假設。
+
+最初整層一次歸約會耗盡記憶體；最後以小證書分段編譯，組合時只用證書
+定理和自然數端點運算。例如 h=165、x=113 那一行分成 88 份，
+h=130、x=89 分成 53 份。這是證明組織上的差別，不是縮小搜尋範圍。
+
+獨立 Python 計數器的結果（便於看規模，這些數字本身不作 Lean 前提）：
+    最初的奇數 x 位置                         391,295
+    質數必要條件篩選後的 x 位置                123,497
+    非空的第二質數區間                          51,006
+    經整行上界後須下查的區間                     5,854
+    第二質數區塊 / 實際展開的區塊        40,517 / 15,442
+    展開的奇數 y 位置                        1,976,576
+    通過小因數篩的 y 位置                      492,652
+    調用和同餘測試的前綴                        31,621
+    實際需要檢查判別式的前綴 / 判別式次數         2 / 39
+這些計數只覆蓋本輪新驗證的 593 層。第八輪名單含 h=13…24 的部分，
+而本輪也會多查一些合數和邊界位置，因此兩輪的數量不能直接相減。
+
+六、尚未排除的部分及重現
+
+尚有 2121、2112、1221、1212、1122 五序。上輪外部運算沒有發現反例，
+但這五序尚未全部得到同標準的內核證書。其末兩個指數不是同為 1；
+(1) 的線性和同餘式不能原樣使用。更高 Ω 和其他指數分布也未解決。
+
+使用 Lean 4.33.1、Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+請下載完整 ZIP。A245212R9All.lean 是最終入口，需同目錄的其他模組。
+在相同版本的 Mathlib 專案內，解壓後到檔案所在目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+    python3 count9.py
+第三行僅用於統計，不參與證明。rebuild.sh 按順序從源碼編譯；本輪實際
+編譯使用第七、八輪既有的 olean，之前兩輪的原始日誌另附。本輪各模組
+獨立編譯的原始輸出合併為 A245212-round9-build.log；模組可能平行執行，
+不要把各段時間相加當成實際等待時間。
+
+新編譯模組 23 個，逐一退出 0、無警告。584 條新定理的公理審計：
+  529 條：[propext]
+  37 條：[propext, Quot.sound]
+  17 條：[propext, Classical.choice, Quot.sound]
+  1 條：[]
+另核對第七、八輪原檔共 346 條定理，合計 930 條；沒有超出允許的三公理。
+第七輪原檔 SHA-256：93705f3c1b6b4752465c5b7bc3fb8771002931e22e49da941fb24726f7bcfcf0
+第八輪原檔 SHA-256：82d4d28069265bc2557f4bc9d073c9bd7187598027f3da28c5828d4a7dcfd7bf
+
+核心結果的原始公理輸出：
+'OeisA245212.next_window9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.constraints_of_eq9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer9_fails' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.full_span9' depends on axioms: [propext, Quot.sound]
+'OeisA245212.all_2211_9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.must_interlace9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_interlace9' depends on axioms: [propext, Classical.choice, Quot.sound]

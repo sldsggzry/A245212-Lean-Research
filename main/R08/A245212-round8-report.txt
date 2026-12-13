@@ -1,0 +1,164 @@
+OEIS A245212｜第八輪：兩個線性質因子的和
+
+這輪沒證完原猜想，也沒有找到反例。進步是把第七輪外部搜尋中
+一整個排列的保留名單交給 Lean 內核逐行檢驗，並在不借助名單的
+情形下，把該排列的連續排除區間從 k≤11 推到 k≤23。
+
+先說清楚哪個結論能用到哪裡。仍寫 n=2^k m，m 是奇數，h=k+1。
+Ω(m) 計算質因子的重數。前面各輪已經證明：若有 m>1 的解，則
+Ω(m)≥6；等於 6 時，m=x²y²zw，四個相異奇質數，z≡w≡1 mod 4，
+12≤k≤616。以下的 2211 指按質數由小到大排列後，指數依次為 2,2,1,1。
+
+一、三個可信範圍不同的結果
+
+1. 完全不靠外部名單：若 x<y<z<w，則對 k≤23 或 k≥617，
+   a(2^k x²y²zw)≠σ(2^k x²y²zw)。沒有對四個質數設定搜尋上限。
+   新增的是 12≤k≤23，另外兩段沿用舊證明。
+   Lean：complete_layers8、interval8_point、layer8_sound、ordered_layers8。
+2. 外部提供題目名單，內核逐行證明結論：第七輪 2211 排列保留的
+   29,142 個相異 (h,x,y)，每個都已在 Lean 排除。對每一行，z,w
+   只要是與 x,y 兩兩相異的奇質數即可，不限大小，不必大於 y，
+   也沒有使用 z≡w≡1 mod 4。這比只排掉原先那段 z 區間更強。
+   Lean：audit8、listed8_sound、rowReject8_sound、certified_table8。
+3. 名單是否完備：仍由第七輪 C++ 的前綴生成、剪枝與輸出核對，
+   尚未全譯為 Lean 證明。其餘五種排列的完整搜尋也仍是外部運算。
+   不能據此說 Lean 已經排除全部 2211，更不能說 Lean 證出 Ω(m)≥7。
+   依靠已證的全域下界，仍是 Ω(m)≥6。
+
+二、關鍵：把兩個未知數壓成一個餘數
+
+原文見 https://oeis.org/A245212 及
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+上面是題面引文，未當作定理使用。定義和題面在第七輪原檔內保持不動。
+令 F(t)=Σ_{d|t}dτ(d)、S(t)=σ(t)、P(t)=tτ(t)，X=2^h、
+α=(h−1)X+1、β=X−1。第一輪的等價式可寫作
+    hX P(m)=αF(m)+βS(m)。
+固定兩個平方質數 x,y，設
+    U=36x²y²，V=α F(x²)F(y²)，W=β S(x²)S(y²)，
+    A=hXU−4V−W，B=2V+W，C=V+W。
+因 F(p)=2p+1、S(p)=p+1，原式精確化為
+    A zw = B(z+w)+C。                                          (1)
+
+C>0，所以有解必有 A>0、Az>B、Aw>B。令
+    l=⌊B/A⌋+1，R=⌊(B l+C)/(A l−B)⌋。
+兩個未知數都至少 l。把 z=l+t 代入 (1)，有
+    (A l−B)w=B l+C−t(Aw−B)≤B l+C，
+故 w≤R；交換 z,w 同理。只要知道它們是正整數就得到
+    0<z+w≤2R。
+Lean：partner_bound8。無需對雙曲線的因數作分解。
+
+設 s=z+w，g=gcd(A,B)。若 g 不整除 C，(1) 不可能。
+否則 Bs≡−C mod A，使 s 只落在一個模 A/g 的剩餘類。
+為避免每次都讓內核計算擴展歐幾里得算法，改用可由外界提供、但
+不能信任的自然數 b。重算
+    d=bB mod A，r=bC mod A。
+若 d=r=0 拒絕接受此證書。否則 (1) 蘊涵 d s+r=A j，j≥1，且
+    j≤⌊(2dR+r)/A⌋。
+若 d=0，則 0<r<A 直接矛盾；其餘情形，遍歷上述 j，
+    s=⌊(A j−r)/d⌋，p=⌊(Bs+C)/A⌋。
+對真解兩次除法都沒有餘數，而且
+    s²−4p=(z−w)²≥0
+必為完全平方。用 Nat.sqrt 平方回代檢查；每次整除、上界、
+非負性與平方條件皆由內核處理。即使外部給錯乘數，最多使證書
+無法通過，不可能靠錯誤的乘數排除真解。
+Lean：discReject8_false、sumReject8_false、rowReject8_sound。
+
+三、29,142 行究竟壓成多小
+
+情形                    前綴行數       原 z 步長位置數      判別式檢查
+g 不整除 C                 2,378          8,085,983,488             0
+有同餘類但和超出上界      26,758         43,736,217,420             0
+仍需檢查候選和                  6             15,488,296            51
+合計                      29,142         51,837,689,204            51
+
+51 次指內部判別式測試數，不是整個算法只有 51 個步驟。29,142 行
+都重新核了係數、乘數和界。第七輪原本在這個排列上曾做
+281,555,317 次末質數候選計算。其他排列不包含在比較內。
+剩下六行各自的候選和個數：
+    (16,11,563) 7；(17,13,97) 1；(18,13,191) 1；
+    (19,13,1123) 3；(25,17,10211) 19；(25,17,10223) 20。
+全部沒有通過判別式測試。
+
+例如 h=130、x=89、y=466357 這一行，上次 z 有 8,766,187,028
+個步長位置。這次取
+    b=141681766007584159096339313561692492472019000112，
+得到 d=3，R=300714133190191993197，
+    r=49977264981870098263575004717248730062619298586，
+    A=469409151999761392459605053440530554482017973557。
+2dR+r<A，故 j 連 1 都無法取到。example_exclusion8 直接驗證此行，
+包含兩個固定質數的質性；不限 z,w 的大小和順序。
+
+四、如何另證一段無名單、無質數大小上限的結果
+
+對 x<y<z<w，依前面已證的 near_bound，先用空前綴得到
+    x≤1+⌊4 hX·36/(35β)⌋。
+再記 G=hX·36x²，V₁=α F(x²)，W₁=β S(x²)，g₁=G−12V₁−W₁。
+真解必有 g₁>0，並且
+    max(x,⌊(8V₁+W₁)/g₁⌋)<y≤1+⌊3G/g₁⌋。
+上界沿用 near_bound；下界來自展開 A>0：
+    g₁ y²>(8V₁+W₁)y+4V₁+W₁。
+區間內先用舊有 rGood_prime 排掉部分合數；就算留下合數也仍須通過
+同一份排除證書。這次乘數由 Lean 自行提議，再由 sumReject8 逐個
+檢驗，無需任何外部乘數表。h=13…24 的每個區間全跑通。
+這段的獨立性很重要：即使刪除外部提供的整張表，這條引理仍可成立。
+
+五、難點和下一步
+
+固定 x,y 後，式 (1) 可套於任何次序。但若兩個平方質數不是最小
+兩個，就必須先證明哪一批 (x,y) 完備；把排序拿掉並不自動給這個界。
+如果固定最小兩個質數後，末兩項的指數是 (1,2)、(2,1) 或 (2,2)，
+展開後會出現 zw²、z²w 或 z²w²，不能僅由 z+w、zw 這一對對稱量
+得出相同的線性餘數判準。混合指數的難處是同時限制兩個餘數量；
+目前沒有拿到與這裡同樣小的、且完備的證書。
+全猜想還需要控制任意 Ω、任意指數分布，不是多核對幾層就可完成。
+
+六、複核方式
+
+主檔 A245212Round7.lean 原樣附上。第八輪是獨立伴隨源檔
+A245212Round8.lean，實際編譯時匯入前次編譯的 A245212Round7.olean。
+第七輪編譯日誌是前次原件，不是本輪又重跑一次。乾淨環境重現：
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+同一目錄放兩個源檔，在對應的 Mathlib 環境執行：
+  lake env lean -j2 -s 131072 -o A245212Round7.olean A245212Round7.lean
+  lake env bash -c 'LEAN_PATH=".:$LEAN_PATH" lean -j2 -s 131072 -o A245212Round8.olean A245212Round8.lean'
+
+伴隨檔內 data8 用 911 段大整數存放壓縮證書。各段是 (進位基底,筆數,內容)；
+逐筆取低位餘數，低 10 位為 h，再 12 位為 x，再 30 位為 y，其餘為乘數。
+prefixes8.csv 列出明文對照。proof 中沒有假設 CSV 正確。
+verify_table8.py 可不依賴 C++ 直接重新解碼，核對 CSV、係數與統計；
+名單完備性仍屬另一問題。若要重建第七輪的保留前綴，另附同一套枚舉
+程式 stats.cpp，只把逐格搜尋換成輸出候選行；例：
+  g++ -O3 -std=c++17 stats.cpp -lgmpxx -lgmp -o stats
+  ./stats > rows.txt
+  python3 verify_table8.py rows.txt
+不傳參數亦可執行 Python 核對，不用安裝 GMP。
+
+第七輪原檔 SHA-256：93705f3c1b6b4752465c5b7bc3fb8771002931e22e49da941fb24726f7bcfcf0
+第八輪伴隨檔 SHA-256：82d4d28069265bc2557f4bc9d073c9bd7187598027f3da28c5828d4a7dcfd7bf
+第八輪伴隨檔實際編譯退出碼 0，無警告，用時 1m3.083s。
+本輪 15 條定理及所依賴第七輪主檔原有的 331 條定理逐名核對。
+  267 條：[propext, Classical.choice, Quot.sound]
+  62 條：[propext]
+  17 條：[propext, Quot.sound]
+
+本輪 #print axioms 原始輸出：
+'OeisA245212.partner_bound8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.discReject8_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sumReject8_false' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.rowReject8_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.packed8_sound' depends on axioms: [propext, Quot.sound]
+'OeisA245212.listed8_sound' depends on axioms: [propext, Quot.sound]
+'OeisA245212.complete_layers8' depends on axioms: [propext]
+'OeisA245212.interval8_point' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer8_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.audit8' depends on axioms: [propext]
+'OeisA245212.layer_transport8' depends on axioms: [propext, Quot.sound]
+'OeisA245212.ordered_layers8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.certified_table8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.example_check8' depends on axioms: [propext]
+'OeisA245212.example_exclusion8' depends on axioms: [propext, Classical.choice, Quot.sound]

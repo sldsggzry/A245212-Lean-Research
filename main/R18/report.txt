@@ -1,0 +1,181 @@
+OEIS A245212 第十八輪｜消去共同因子，追查奇質數冪的缺口
+
+一、答案到哪裡了
+
+完整猜想仍未證成，也沒找到反例。這輪沒有再把 Ω 的枚舉上限往上加。
+對原式的任何非 2 冪解 n=2^k m（m>1 為奇數），已在 Lean 證明：
+
+  1. m 不整除 σ(m)。若把 σ(m)/m 約成最簡分數 z/s，必有
+        z≥s+3， 2s+1≥3k， σ(m)/m > 1+(2^(k+1)−1)/(k·2^(k+1)+1)。
+  2. 如果 σ(n)/n 的既約分母不超過 2，那它只能是 5/2，且
+        k ∈ {2,4,6}。                                      [half_alternatives18]
+     所以 7/2 這一整支也已排除。5/2 還剩下的三支是
+        k=2：σ(m)/m=10/7；
+        k=4：σ(m)/m=40/31；
+        k=6：σ(m)/m=160/127。
+     三個 k 並非三個數。每支仍有無窮多個奇數需要理論處理。
+  3. k=0、1、3、5 時，一定有某個奇質數冪 p^e∥m 同時不整除 σ(n)
+     和 F(n)=Σ_{d|n} dτ(d)，而且兩邊對 p 的賦值相同。k=2 若沒有
+     這種缺口，就只能落在上面列出的 10/7 分支。對一般 k，有精確的
+     整除判準和兩個不同質數之間的交叉條件，見下文。
+
+題面來源：https://oeis.org/A245212
+固定版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+a 的原定義保持不變。原題如下，僅引述，未當作假設：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、從不能整除到精確知道哪部分沒有被供給
+
+寫 S(x)=σ(x)，P(x)=xτ(x)，H=F−P，I=S/x，f=F/P。原等式等價於
+    F(n)+S(n)=2P(n)。
+令 M=2^(k+1)−1，E=k·2^(k+1)+1，u=gcd(M,E)=gcd(M,k+1)，
+A=M/u，B=E/u，則 M=S(2^k)，E=F(2^k)，且
+    M(P(m)−S(m))=E H(m)。                                 [Hit18.line]
+前輪已經有直線的整除條件。新點在於先消掉整個奇部和兩個函數的公因子。
+本節的 D 是正整數分母，與源碼中表示帶符號差值的函數 D 無關。
+設 c=gcd(m,S(m),F(m))。存在互質的正整數 D、j，使
+    m = cD，S(m) = c[Dτ(m)−Bj]，F(m) = c[Dτ(m)+Aj]。
+先用 gcd(A,B)=1 求原始參數 j₀，再取 c=gcd(m,j₀)、j=j₀/c。
+對每一個 x|m，消去與 D 互質的 j，得到
+    x|S(m)  ⇔ x|cB；       x|F(m)  ⇔ x|cA。
+所以 c 確為上面的三者最大公因子，並非隨便選一個公因子。見 Hit18.index、
+Index18.mS、Index18.mF、Index18.content。奇數的每個約數都是奇數，
+因此 P(m)−S(m) 為偶數；c、B 都是奇數，故 j 為偶數。由 S(m)>m 得
+    Dτ(m) > Bj+D ≥ 2B+D。                                [Index18.doubleGap]
+若 S(m) 是奇數，還有 4|j，見第四節。
+
+把 2 的冪補回時還要處理 u，不能想當然地當它與 m 互質。事實是
+    x|S(n) ⇔ x|F(n) ⇔ x|cAB，     x|m。                   [Index18.fullS]
+前兩者由 F+S=2P 立刻等價。最後一個等價先得到 x|ucAB。若有質數 p|m
+且 p|u，從 f(2^k)·f(p)<2 可得 k<2p；再用 p|k+1，則 k+1=p 或 2p。
+由 2^p≡2 mod p，第一個不可能，第二個只剩 p=3、k=5。這時 9 不整除 m，
+因為 f(2^5)f(3²)>2。而 A=21 已含有一個 3，去掉 u 仍然安全。
+Lean 在 binomial18 用二項係數證所需的費馬同餘，沒有另加公理。
+
+於是 m|S(n) 恰好等價於 D|AB。若不成立，就真的有一個奇質數冪 p^e∥m
+同時缺在兩邊；對所有 i≤e，p^i|S(n) 等價於 p^i|F(n)。
+若成立，m 不整除 S(m) 仍要求一個 p^e∥m，p|A，滿足
+    p^e ∤ S(m)，p^e | F(m)。
+若再有 m 不整除 F(m)，則必另有一個 q^b∥m，q|B，滿足
+    q^b ∤ F(m)，q^b | S(m)。
+A、B 互質，所以 p≠q。見 Hit18.dichotomy。這個方向不能倒過來：
+通過兩個必要的整除測試，並不意味著解了原方程。
+
+三、兩個不含質數個數上限的估計
+
+由上式知 kH(m)<P(m)−S(m)，所以 kf(m)<k+1。再用 I≤f² 得
+    k² S(m) < (k+1)² m。                                  [Hit18.tight]
+若 m|F(m)，那麼 P(m)−kH(m) 是大於 m 的 m 的倍數，至少為 2m。
+利用 E=kM+k+1，便有
+    M(2m−S(m)) ≤ (k+1)H(m)，    kH(m) ≤ m(τ(m)−2)。
+消去 H 和 S，得到
+    (k²−2k−1)M < k(k+1)(τ(m)−2)。
+所以當 k≥6，有 τ(m)≥2^k+2。也就是說 k≥6、τ(m)≤2^k+1 時，
+不能避開第二個質數 q，除非本來就有完整 n 上的奇質數冪缺口。
+見 Hit18.mass、Hit18.heavy、Hit18.paired。
+
+另一邊，m 至少含兩種質數，否則已被單質數冪定理排除。第六輪約數分層
+給出 H(m)<(τ(m)−2)(S(m)−m)。乘 E 並消去 H，再用 E≥M，便得
+    E(S(m)−m)>Mm。                                        [Hit18.lower]
+因此 I(m) 比 1+M/E 大，而 f(m) 嚴格小於 1+M/E。這兩側的差可以很小，
+不能單靠嚴格不等式推出矛盾。
+
+四、為什麼奇部分數至少跳過兩格
+
+k=0 由第十七輪直接得 m 不整除 S(m)。k≥2 時 f(2^k)≥17/12，故
+I(m)<(24/17)²<2。k=1 時 I(m)<(8/5)²<3，若為整數，只能是 2，
+但那會給出 I(n)=3，已由第十七輪排除。這裡沒有假設奇完全數不存在。
+
+令 I(m)=z/s 為最簡分數，s>1。對任意 p|s，m 還有另一個質數，
+故 I(m)>1+1/p≥1+1/s，排除了 z=s+1。若 z=s+2，則 s、z、S(m)
+皆為奇數，從原等式知 F(m) 也為奇數。這迫使 m 的每個質數指數為
+4 的倍數：奇指數使 S 偶，指數 ≡2 mod 4 使 F 偶。因此逐塊可知
+    S(m)≡m≡τ(m)≡1 mod 4。
+這會迫使 z≡s mod 4，與相差 2 衝突。同樣可知 4|j。故 z≥s+3；
+再用 k²S(m)<(k+1)²m 得 3k²<(2k+1)s，即 3k≤2s+1。
+見 four_global18、Index18.four、Hit18.reduced。
+
+五、不靠放大搜尋的分母二分類
+
+以下假定 m|S(n)，把整數 S(n)/m 記為 t。此 t 與上節分子 z 不同。
+有 M<t<M[2/f(2^k)]²、2^k∤t；後者用到第十七輪的 n 不整除 S(n)。
+若 t 是奇數，S(m) 也是奇數，第四節給 t≡M mod 4。
+
+k=1：t 只剩 7。記 R=f⁴/I³，利用全部指數為 4 的倍數，除了可能的
+3^4 外，每個質數冪上的 R 都 ≥1，該例外也 ≥0.998。整體 R 不可能
+小於 (8/5)^4/(7/3)^3。故不成立。
+
+k=2：t 只剩 10 或 11。若 t=11，則 I(m)=11/7，7|m；且 3∤m，
+不然 I(3^4)I(7)>11/7。此處用到一個新的乘積估計：
+    若 3∤m 且 S(m)、F(m) 為奇數，則
+    f(m)^4 / I(m)^2 ≥ 1 + (16/15)(I(m)−1)。            [slope18]
+對質數 p≥7、e≥4，或 p≥5、e≥5，先證 f≥1+(23/30)(I−1)。
+把四次方展開，便能得所需估計；5^4 直接代入核對。
+函數 T(x)=1+(16/15)(x−1) 對 x,y≥1 有 T(xy)≤T(x)T(y)，
+所以估計在乘起來時不會失效。若 I(m)=11/7，這給
+    R(m)≥1+(1−7/11)/15 > (24/17)^4/(11/7)^3，
+兩端分別約 1.02424 和 1.02368。剩 t=10，不能冒稱已排除。
+
+k=3：只剩 t=18、19、20、22、23。若 t=18 或 20，分別有 5|m
+且 I(m)=I(5)，或 3|m 且 I(m)=I(3)，都與另一種質數存在衝突。
+其餘三種必有 15|m，故 I(m)≥8/5>t/15。
+
+k=5：先證 3∤m。若 3|m，必有 7∤m（因 I(3)I(7) 過大）且 9∤m，
+令 63S(m)=tm，可知 21|t；但 I(m)>I(3) 和上界要求 84<t<91。
+因此 9|t，只剩 72、81、90。前兩者由 I(m)>I(7) 和 t≡63 mod 4
+分別排除。若 t=90，S(m)、F(m) 各只有一個 2。利用第十七輪的
+二進階預算估計，在質數都 ≥5 下有 R(m)≥0.84×0.906；
+這已高於 (384/321)^4/(10/7)^3。
+
+若再假設 n|2S(n)，則 m|S(n) 自動成立，還有 2^k|2t。
+非 2 冪解必滿足 I(n)>2。k≥9 時 f(2^k)≥f(2^9)，所以 I(n)<5/2；
+k≥4 時 I(n)<7/2。排除整數豐度和前面幾支後，
+I(n) 只能為 5/2，k 只剩 2、4、6、7、8。
+k=7：255S(m)=320m 迫使 3|m，與 k<2p 衝突。
+k=8：511S(m)=640m 迫使 7|m。若 7 的指數 ≥2，單靠該質數冪便有
+    f(m)²/I(m) ≥ f(7²)²/(7/6) > [2/f(2^8)]²/(640/511)，
+所以 7 的指數為 1，導致 3|F(m)（因 F(7)=15）。然而
+F(n)=2^7 m(36τ(m)−5) 不含 3，矛盾。至此只剩上列三支。
+
+六、尚未兜住的地方
+
+兩個分母上界仍不相同。第十五輪給定質數種類數時有有效高度界；
+這輪則在某些整除條件下給出 D|AB，不要求種類數有界。然而 c 和
+τ(m) 仍可同時很大，不能推出 m=cD 本身有統一上界。即便解決所有
+5/2 分支，完整猜想仍須排除既約分母大於二的解，尤其是有奇質數冪
+缺口的情況。下一個可核驗方向是把分母格點、約數層損失與質因數上
+的同餘條件一起用，而不是將一條必要條件誤當作充分條件。
+
+七、重建
+
+A245212Denominator18.lean 為 4,098 行獨立單檔，只需 Mathlib。
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+單檔實編 1 分 55.139 秒，退出碼 0、零警告，337 條定理逐條檢查：
+  320 條只用 propext、Classical.choice、Quot.sound；
+  12 條只用 propext、Quot.sound；5 條只用 propext。
+另以第 17 輪已驗過的獨立檔為基礎，編譯 15 個新模組，逐一比對其中
+110 條新定理的公理輸出與獨立檔一致。本輪獨立檔重編了所需舊證明，
+不依賴前輪 .olean、搜尋輸出或外部計算證書。
+
+同版 Mathlib 專案中，將單檔置於子目錄後執行：
+    lake env lean -j1 -s 131072 -o A245212Denominator18.olean A245212Denominator18.lean
+或解開完整包，在解壓目錄中執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+如需另編模組版，執行 lake env bash rebuild.sh modular。
+
+核心定理公理原文：
+'OeisA245212.Hit18.missS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.index' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Index18.doubleGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.heavy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Index18.fullS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.dichotomy' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.lowerD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.firstOdd' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.half' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Hit18.reduced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.conjecture_half18' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.half_alternatives18' depends on axioms: [propext, Classical.choice, Quot.sound]

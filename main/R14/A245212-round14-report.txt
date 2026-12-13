@@ -1,0 +1,168 @@
+OEIS A245212｜第十四輪：把被約掉的 3 找回來
+帶符號的全域篩、不同質因子之間的整除關係，以及固定模數的極限
+
+一、結論先行
+
+尚未證明完整猜想，也沒有找到反例。本輪改查不限制質因子數量的規律，
+沒有繼續按 Ω=7 逐族枚舉。寫 n=2^k m，m 為正奇數；Ω(m) 計入重數。
+
+新增一整族的結論：若 m 的每個質因子都 ≡1（mod 3），在 m 中的指數
+都不超過 2，且 k 不等於 4（mod 6），則
+    a(2^k m)=σ(2^k m)  ⇔  2^k m 是 2 的冪。
+這沒有質數個數、質數大小或 k 的上限。k≡4 只是尚未被這個規律排除，
+並不代表存在解。Lean：oneClass_iff14。和前輪 Ω(m)≤6 合在一起是 iff_union14。
+
+另一個結果指明一條路的限制：不論先挑多大的固定模數 M，甚至加上
+本輪的新篩與所有質因子的「是否整除」配對規則，都存在帶任意多種
+奇質因子的假陽性。這不是猜想的反例。這些數剛好說明，檢查候選數
+自身的質因子，比固定檢查一串小質數多了哪一條信息。見第五節。
+
+二、固定題面
+
+OEIS：https://oeis.org/A245212
+Formal Conjectures 固定版本：
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+原題引文（未證，不作前提）：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+底層檔的 a 定義保持不變。沿用 all_divisors 和 D_eq：設
+    P(n)=nτ(n)， F(n)=Σ_{d|n} dτ(d)， S(n)=σ(n)，
+    D(n)=a(n)−σ(n)=2P(n)−F(n)−S(n)。
+P、F、S 均為積性函數。目標是證 D(n)=0 僅在 n 為 2 的冪發生。
+先前已證 2 的冪都成立，及任何非平凡解都必須 Ω(m)≥7。
+
+三、把局部三元組先約分，再取模 3
+
+直接將 2P=F+S 取模 3 有個毛病：兩邊常都等於 0。例如 n=7×13²，
+P=7098，F=8010，S=1464，三者均為 3 的倍數。直接看不到矛盾。
+但在每個質數冪 q^e 上先除掉三者的共同因子，就能見到更多。
+
+令 N=e+1。對 q^e∥n，逐項給出局部座標 (x,y,z)，以下算式均取模 3：
+    q=3                        (0, 1, 1)
+    q≡1 mod 3                  (1, 2(N+1)+A(N²−1), 1)，A=(q−1)/3
+    q≡2 mod 3，e 奇             (−1, 1, 0)
+    q≡2 mod 3，e 偶             (N, −(N+1), 1)
+令 X、Y、Z 分別為全部局部 x、y、z 的乘積。對任何正整數解必須有
+    2X ≡ Y+Z（mod 3）。                         [signed_ternary14]
+
+這不是在模 3 的世界硬除以 0。對每個質數冪實際構造非零整數 d、
+模 3 非零的共同係數 c，先在整數中寫 (P,F,S)=d(u,f,s)，再證
+(u,f,s)≡c(x,y,z)。只有 d 在等式中以整數消去，c 才是模 3 可約的。
+把各座標相乘後仍可這樣做；局部可約不代表全域必然至少一項非零。
+
+關鍵是 N 被 3 整除的分支。把一段長度為 N 的幾何級數複製成三段；
+若 q^N=1+3t，記 S_N=S(q^(N−1))、F_N=F(q^(N−1))，則
+    S_{3N}=3(1+3t+3t²)S_N，
+    F_{3N}=3(1+3t+3t²)F_N + 3N(1+5t+6t²)S_N。
+於是每次把長度除以 3 都能保留約分後的餘數。q≡1 時 t=A S_N，
+正好產生表中的 A(N²−1) 修正項。詳見 triple14、plusLift14、
+minusLift14、primeFrame14、globalFrame14。
+
+應用一。若 m 的質因子全部 ≡1 mod 3，則 X(m)=Z(m)=1。只要其中
+某個質數冪令 y=0，便強制 k≡4 mod 6：奇 k 左邊非零、右邊為零；
+偶 k 則 2(k+1)≡1 mod 3。若 m>1、每個指數不超過 2，前輪的
+fourth_or_two_mod_four 排除所有指數均為 2 的情形，故解若存在必有
+一次因子，使 y=0。上面 n=7×13² 的例子約分後得到 2≡1，矛盾。
+
+應用二。在全體局部座標中，X、Y、Z 恰好兩個為 0 不可能。
+若 k 為奇數、3∤m，則以下兩件事對解等價：
+    (i)  m 中某個質數冪的 y=0；
+    (ii) m 中有 p≡2 mod 3，且其指數 ≡2 mod 6。
+其中 y=0 的判準是 q≡1 mod 3 且（e≡1 mod 3 或 e≡2 mod 3、q≡7 mod 9），
+或 q≡2 mod 3 且 e≡4 mod 6。特別是 k≥7 為奇數時，前輪的 k<2p
+已排除 3│m；若有指數 ≡4 mod 6，就必須有另一個符合 (ii) 的質數。
+這比只知某個指數加一含因子 3 更強。見 sharpened_companion14、
+higher_companion14。若三項同時為零，此層仍無法判別。
+
+四、整除關係分佈在哪些質數冪上
+
+對任何質數 q 及 e≥0：
+    gcd(F(q^e), S(q^e)) │ e+1。                 [local_common14]
+原因是 (q−1)F(q^e)+S(q^e)=(e+1)q^(e+1)，而
+(q−1)S(q^e)=q^(e+1)−1；消去 q^(e+1) 即得。兩個局部函數都 ≡1 mod q。
+
+現在取 p│n 而 p∤τ(n)。若 n 是解，p│F(n) 當且僅當 p│S(n)。
+把使 p│F(q^e) 的底數 q 收為一組，使 p│S(r^f) 的底數 r 收為另一組，
+這兩組要麼全空，要麼同時非空、互不相交，而且都不含 p。否則同一
+質數冪會迫使 p│e+1│τ(n)。這是對所有這樣的 p 同時成立的限制。見
+no_self14、separate14、paired14、counterexample_all14。
+
+這個方法沒有直接給出無窮下降。單靠整除關係，供應因子的質數沒有
+固定大小方向，例如 3│F(7)=15、3│S(5)=6；反方向亦有 5│F(2)=5、
+5│S(3³)=40。這些只是局部關係的例子，不是滿足整條方程的例子。
+更根本的問題是兩組都空時，仍須控制兩個非零餘數之和，不能只問
+它們是否為零。
+
+五、嚴格的失敗結果：固定篩無法分辨多少假陽性？
+
+定理 unit_barrier14：任取 M≥1、k≥0、r≥1，存在奇數 b=u^24，
+恰有 r 種不同的質因子，令 N=2^k b、n₀=2^k，則同時有：
+  • N、τ(N)、P(N)、F(N)、S(N) 模 M 的餘數逐項與 n₀ 的相同。
+    因此 M│D(N)。任何預先指定的有限串模數可直接取乘積作 M。
+  • 約分後的 X、Y、Z 模 3 也與 n₀ 相同，通過新篩。
+  • 對所有 p│N，p∤F(N) 且 p∤S(N)，因此通過第四節的配對規則。
+  • 可是存在 p│N 使 p∤D(N)，所以 a(N)≠σ(N)。
+
+構造：從 x=2^k 出發。每次選新質數 p，大於 3、x、Mx 和 F(x)+S(x)。
+令 R=Mx(p−1)²。因 p 與 R 互質，存在 t>0 使 p^t≡1 mod R。取
+e=24tR 或兩倍，則 R│e、p^e≡1 mod R。利用第四節的兩條整數恆等式，
+可逐次消去 p−1，得到 p^e、P、F、S 在這個質數冪上都 ≡1 mod Mx，
+且 τ=e+1 也 ≡1 mod Mx。e 被 24 整除，三個新座標皆 ≡1 mod 3。
+故替換 x←x p^e 既保留原固定餘數，又保留所有舊質因子的非零性。
+而在新質數 p 上，F(xp^e)+S(xp^e)≡F(x)+S(x)（mod p），右邊嚴格介於 0 與 p 之間，
+所以新質數直接見證不等式。重複 r 次即得。見 neutral_block14、
+mirror_step14、last_prime14、dry_mirrors14。Lean 用 r+1 參數化正整數 r。
+
+適用邊界：這個結論針對上述固定整數餘數、局部座標與配對規則；
+不是針對所有可能的同餘論證。它沒有說假陽性通過舊輪的全部條件，
+反而精確指出一個會抓住它的變動模數。特別是依 n 挑選的質數冪，
+或餘數之外的精確大小估計，不在此障礙的範圍。
+
+六、還差什麼
+
+對 p^e∥n、x=n/p^e，已有 prime_power_obstruction：
+    p^e │ F(x)−(p−1)S(x)。
+假陽性恰在最後一個質數失敗。真正缺的是：對每個非平凡候選，
+找到至少一個必然失敗的質數冪，或用所有局部限制與大小界逼出矛盾。
+下一個值得研究的分支是各項均為單位時的比值 F(x)/S(x) ≡ p−1
+（mod p^e）：需將不同 p 的這些條件聯立，而非只問分子分母能否被 p
+整除。尚無證明保證此計畫能完結。Ω(m)≥7 的一般情形仍然開放。
+
+七、驗證與重建
+
+Lean 4.33.1；Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+入口 A245212R14All.lean 須與 ZIP 內依賴一起使用。舊輪源碼、日誌已核對
+SHA-256，沿用先前編譯的 .olean；本輪新增的模組均以 Lean 實際重編譯。
+沒有從頭重編舊輪的大型數值證書。本輪日誌逐段保留命令、輸出及退出碼。
+
+在相同版本 Mathlib 專案下新建子目錄，解壓整包並於該目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    python3 audit_log.py
+    lake env bash rebuild.sh
+前兩條只驗證交付檔及公理記錄的一致性；第三條才是完整串行重建。
+也可改用 lake env python3 rebuild_parallel.py -j 4 並行重建。打包時已
+核對並行程式的模組清單與依賴順序。舊輪報告僅供歷史對照。
+
+新編譯模組 11 個，逐一退出 0、無警告。本輪沒有新增數值枚舉分片。
+59 條新定理的公理審計（空括號表示不依賴公理）：
+  58 條：[propext, Classical.choice, Quot.sound]
+  1 條：[propext, Quot.sound]
+另核對之前原檔的 24,044 條定理，合計 24,103 條；沒有超出允許的三公理。
+
+核心結果的原始公理輸出：
+'OeisA245212.local_common14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.plusLift14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.globalFrame14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.signed_ternary14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.ternary_support14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sharpened_companion14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.higher_companion14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.oneClass_iff14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.mirrors14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.paired14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.dry_mirrors14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.unit_barrier14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.counterexample_all14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.iff_union14' depends on axioms: [propext, Classical.choice, Quot.sound]

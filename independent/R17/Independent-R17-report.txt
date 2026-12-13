@@ -1,0 +1,31 @@
+A245212 独立线 Independent-R17｜同指数尾部的一阶消去与平方代价
+等级 B/C。未解原猜想，无严格反例。下述两个核心不等式、乘法归纳及衔接共振的代数已全部实编。
+
+一、通用代价 [square_price]
+写 S=σ，T=τ，P(z)=zT(z)，F(z)=Σ_{d|z} dT(d)，K=TS−F，U(z)=S(z)−z，H=F−P。设 z>1 为非素数，所有精确素数幂块 p^e∥z 的长度 h=e+1 相同，即 z 是某个平方自由整数的正整数次幂。设 s>0 满足 z|sS(z)、z|sF(z)。无需 z 本身命中 A245212，无需 z 奇。
+  h z² ≤ s T(z) U(z)²，即 s ≥ h/[T(z)(S(z)/z−1)²]。
+如果只有一个素数幂块，h≥3 也适用；单独的素数不适用。把 s 取成 z/gcd(z,S(z),F(z)) 即得最小共同分母的必要下界。
+
+二、为什么一次变成二次
+定义 J_h=hK−TU。单块 b=p^e、h=e+1，有
+  (p−1)(K(b)−U(b))=U(b)−e。
+由于 U(b)=1+p+…+p^(e−1)≥e，e≥2 时严格大于，故 J_h(b)≥0。将上式乘 b，结合 (p−1)U(b)=b−1、U(b)≤eb，得到 b J_h(b)≤T(b) U(b)²。若 e=1 单块恰等于零。
+对互素 x,y，有精确乘法展开
+  J_h(xy)=J_h(x)T(y)S(y)+F(x)J_h(y)+T(y)H(x)U(y)。
+若 x,y>1，右端最后一项严格为正。把归纳上界放入前两项，同时用 F(x)≤T(x)S(x)、H(x)≤T(x)U(x)，所得上界乘 xy 后与 T(xy)U(xy)² 的差正好是
+  T(x)T(y) S(x)S(y) U(x)U(y)≥0。
+因此非素数时 0<J_h(z) 且 zJ_h(z)≤T(z)U(z)²。h|T(z)；因为 z 整除 sS 和 sF，由定义可知 hz | sJ_h(z)。取正数倍数的最小可能值就得到一节结论。全为整数的推导，无需估反数误差。Lean：J_mul、J_mul_upper、J_pp、uniform_bounds、paid、square_price。
+
+三、对原线精确共振的应用 [resonance_price]
+n=x·p^e·z 的三块两两互素，p 素，记 b=p^e，y=p−1，a=e+1，t=T(z)。原式命中，并以原线 R23 的精确共振作为本子类的明确前提：
+  pt(ya−1)F(x)+py S(x)=2 y² a t P(x)。
+令 A=F(x)F(b)、B=S(x)S(b)，先把 (p−1)²F(b)、(p−1)²S(b) 展开，命中式减去共振式得到
+  y²[A H(z)+B U(z)]=(yS(x)−tF(x))z。
+特别地 y A H(z)<S(x)z。另一方面命中给出 F(z)≤2P(z)，而普遍不等式 S(z)P(z)²≤zF(z)² 意味着 tU(z)≤3H(z)。联立得到 y A t U(z)<3 S(x)z，再用第一节平方代价：
+  h t [(p−1)F(x)F(p^e)]² < 9s S(x)²。
+Lean：tilt、lifted_price、lines、core_error、resonance_gap、resonance_price。共振公式直接写在独立文件中，不调用原线未经验证的断言。原线 R37 分离条件下的两条整除可由上一轮 R16 的 separated 单独接入；R17 本身把它们作为局部结构结论的前提，不是给原猜想加假设。
+由于 F(x)≥S(x)，若 ht≥9 则已推出 s>[(p−1)F(b)]²。对相同指数且 h≥3 的非空尾部，ht≥9 自动成立。h=2 且三块以上也成立。若 h=2 恰两块，R16 的 z|s 在分离条件下给出同级别下界。
+
+四、失败点、限制与下一步
+最大素数供给论证在高次幂块上失效，因为 S(p^e) 可能有比 p 大的素因子。本轮的二阶消去绕过了这一点。若块长 h_i 不同，J_h/(Tz) 的单素项含 (h/h_i−1)/p_i；选一个 h 无法让所有首项同时消失。这不是技巧上的小误差，直接套用平方界不成立。计划检验：当不同长度只出现在 p_i|s 的已付块时，能否用整除关系无损扣掉它们的单素项。仍未找到迫使分母受统一上界约束的机制。
+核验：Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。lean -j1 -s 131072 Independent-R17.lean，742 行，7.525 秒，退出 0，无警告，64 条 #print axioms 全为 [propext, Classical.choice, Quot.sound]。原 a 定义不动，未把待证全称命题或条件共振当作公理。压缩包含完整独立源码、原始日志、公理输出和此说明。

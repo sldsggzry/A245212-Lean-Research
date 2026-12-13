@@ -1,0 +1,126 @@
+OEIS A245212｜第四輪：三個指數模式全部排除
+
+結論
+對任意 k≥0、兩兩不同的奇質數 p、q、r，下面三種 m 都有
+    a(2^k m) ≠ σ(2^k m)：
+    p²q³        exclude_square_cube
+    p²q²r       exclude_square_square_prime
+    p⁴q⁴        exclude_four_four
+這些是整族定理，沒有預設 n 或質數上限。原猜想的完整逆向仍未證明。
+若有非 2 冪的解，奇部 m 必須滿足 Ω(m)≥6；若 m 為平方，則 Ω(m)≥16。
+Ω 計重數。對應 Lean 定理為 omega_at_least_six、square_omega_sixteen。
+
+原題與前綴
+第三輪的 101,914 位元組原樣保留，a 的定義不變。上游目標原文：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+上面是題面引文。檔案沒有把未證的 conjecture 宣告成可用的定理。
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+一、為什麼只需有限核驗
+
+把 m 的質數按從小到大排列，N 是相異質數個數，T=τ(m)=∏(e+1)。
+令 F_e(x)=Σ_{j=0}^e (j+1)x^j，S_e(x)=Σ_{j=0}^e x^j。
+記 h=k+1，A=2^h，α=(h−1)A+1，β=A−1。
+由先前已有的 ray，等式等價於 hATm=αF(m)+βS(m)，其中
+F(m)=∏F_e(x)，S(m)=∏S_e(x)。見 ray_nat、prime_polys。
+
+固定一段最小質數的前綴後，令 u=T·已固定質數冪之積，v、w 分別是該前綴
+的 F、S；t 為未固定部分的約數個數。令 G=hAu，C=G−αvt−βw。
+完整解的終點是 C=0。程式用自然數截斷減法，C≤0 都記為 0。若還剩 n 個質數，下一個是 x、指數為 e，則
+    C>0，(x−1)C ≤ nG。
+理由：加入 x^e，t' = t/(e+1)，新的差額為
+    C' = C x^e − R，R = αvt' F_{e−1}(x)+βw S_{e−1}(x)>0。
+等比和給 (x−1)R < (αvt'e+βw)x^e ≤ G x^e。從終點反推，並用質數
+遞增，便得到上述兩個不等式。見 rTail、near_step、sig_near。
+
+h≥2 時 α≥hA/2，故 vt≤2u；又 C+vt−w 是 A 的正倍數，所以 A≤C+2u。
+若 A>4u，便有 C≥A/2，因而 x≤2nhu+1。終點必有 A≤2u。
+若假設 A>4T(Kh)^(T−1)，取 K>2NT，逐步用
+    u≤T(Kh)^d  ⇒  x≤(Kh)^(d+1)  ⇒  u x^e≤T(Kh)^(d+(d+1)e)。
+這裡 d 從 0 開始，每次更新 d+1 乘上 e+1，終點 d=T−1，與 A≤2u 矛盾。
+故 2^h≤4T(Kh)^(T−1)。h=1 也直接成立。
+
+本輪三族統一取 K=128。選 H≥2 使
+    4T(128H)^(T−1)<2^H，(H+1)^(T−1)≤2H^(T−1)。
+後者使多項式從 H 起每步至多翻倍，故 h<H。兩個數值比較與其後的歸納
+都由 Lean 驗證。T=12、18、25 分別取 H=164、262、381。
+見 dyadic_gap、prefix_growth、exp_clamp、two_complete、three_complete。
+
+對任意非空固定指數模式，fixed_pattern_bound 和 fixed_pattern_cutoff
+已在 Lean 證出同一估計，取 K=2NT+1。這是依模式而變的上界，不能直接
+消去無限多種模式。例如下一個 (2,2,1,1) 可取 T=36、N=4、K=289、H=618；
+這一例的兩項整數比較另行計算，未枚舉該族。
+
+二、如何消去最後質數並壓縮三質數的中間區間
+
+最後剩 z^e 時，C z^e = αv F_{e−1}(z)+βw S_{e−1}(z)。記 d=αev+βw。
+右邊 ≥d z^(e−1)，乘 z−1 後 < d z^e。故 C(z−1)<d≤Cz，
+只需把唯一可能的 z=⌊(d−1)/C⌋+1 代回驗等式。見 rChoice_eq。
+不要求算出的 z 已是質數；若連該整數都不符，原解就不存在。
+
+首質數 x 的區間由 (x−1)C≤NG 給出，空前綴時 C=(T−1)β、G=hAT。
+三質數再固定 x 後，令中間是 y^b、最後是 z^c，C、G 已更新。設
+    Y=1+⌊2G/C⌋，d=αvb(c+1)+βw，
+    M=⌊A/(2uY^b)⌋，Z=max(2,2^⌊⌊log₂ M⌋/c⌋)；M=0 時內層對數取 0。
+則 y≤Y，且由 A≤2uy^b z^c 知 z≥Z。下一個差額 C' 滿足 C'>0、
+C'(z−1)≤Gy^b。代入 C'=Cy^b−R，利用 d y^(b−1)≤R、
+(y−1)R<d y^b 可得
+    max(x,⌊d/C⌋) < y ≤ min(Y,1+⌊(GY+d(Z−1))/(C(Z−1))⌋)。
+這正是 mid_bounds 的整數區間。沒有浮點近似。
+
+三、逐層組數
+
+每一列按遞增質數的指數順序命名。只掃奇數；x、y≤31 時剔除
+9,15,21,25,27，較大時剔除與 3·5·7·11·13·17·19·23·29·31 不互質者。
+rGood_prime 已證不會漏掉任何奇質數。剩下的格點可能含合數。
+
+順序     h 範圍     (h,x) 格  x 過篩    C>0    (h,x,y) 格  y 過篩  末項代回
+(2,3)    1…163      14,508     6,330    3,784         —         —      3,784
+(3,2)    1…163      14,508     6,330    3,522         —         —      3,522
+(4,4)    1…380      75,226    28,546   15,239         —         —     15,239
+(1,2,2)  1…261      54,185    20,396   15,806      65,204    21,194   20,846
+(2,1,2)  1…261      54,185    20,396   14,566      85,958    27,668   27,668
+(2,2,1)  1…261      54,185    20,396   14,566      74,692    23,983   23,641
+
+C>0 欄指加入 x 後。末項代回只計最後差額為正的格；六列合計 94,700 次，
+全部不相等。三質數的中間格共 225,854 組，並非另加到末項代回的次數。
+組數以同一區間、篩法和公式另行統計，不作為證明依據。Lean 的
+cert23、cert32、cert44 及 cert122、cert212、cert221 實際在內核逐格驗算；
+三質數每種排列切成 12 塊，rAll_append 負責無縫合併。
+證明只依賴 Lean 內核的整數歸約，不依賴外部計數或抽樣。
+
+四、還剩什麼
+
+Ω=5 的非平方奇部由舊條件必含一個 2 mod 4 指數及一個奇指數。若有第二個
+2 mod 4 指數，只能是 (2,2,1)；否則 single_supply 迫使奇指數只有一個，
+只可能是 (2,3)。平方奇部是 u⁴，Ω(u) 為正偶數；若 Ω(u)=2，只可能是
+一種質數的冪或 (4,4)。這就給出本輪的兩項 Ω 下界。
+再按舊條件作初步分類，Ω=6 的下一個模式是 (2,2,1,1)，平方奇部 Ω=16
+仍有 (8,8)、(4,4,4,4) 等待排除。這些是篩後方向，不是反例；本輪沒有
+宣稱已形式化此下一層分類。仍欠不依賴 N、T 的一致限制或全域矛盾。
+
+五、驗證
+Lean 4.33.1；Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+在相同 Mathlib 環境可執行：
+    lake env lean -j2 -s 131072 -o A245212Round4.olean A245212Round4.lean
+本機整檔編譯 exit code 0，無警告。237 個定理（含之前的 148 個）逐條執行 #print axioms。
+完整輸出見公理檔。各公理組合統計：
+  175 條：[propext, Classical.choice, Quot.sound]
+  52 條：[propext]
+  10 條：[propext, Quot.sound]
+
+重點原文：
+'OeisA245212.cert23' depends on axioms: [propext]
+'OeisA245212.cert32' depends on axioms: [propext]
+'OeisA245212.cert44' depends on axioms: [propext]
+'OeisA245212.exclude_square_cube' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.exclude_four_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.cert122' depends on axioms: [propext]
+'OeisA245212.cert212' depends on axioms: [propext]
+'OeisA245212.cert221' depends on axioms: [propext]
+'OeisA245212.exclude_square_square_prime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.square_omega_sixteen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.omega_at_least_six' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.fixed_pattern_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.fixed_pattern_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]

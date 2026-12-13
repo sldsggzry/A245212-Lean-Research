@@ -1,0 +1,99 @@
+OEIS A245212 第二十八輪｜奇數、至多三種質因子，全部指數
+
+一、已證結果
+
+對任意奇數 n>1，若 a(n)=σ(n)，則 ω(n)≥4。這裡 ω 只數不同質數，
+不是指數總和。等價地，對正奇數且 ω(n)≤3，原猜想兩方向都已證明；
+唯一解 n=1=2⁰。沒有給 n 或指數預設上限。
+
+本輪並未證完原猜想；尤其這裡不包含 n=2^k·p^i·q^j 的三質數偶數，
+也未排除任意含至少四種質數的奇數。前輪對特殊高度分支的結論仍保留。
+
+題面：https://oeis.org/A245212
+版本：https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+沿用原定義，單檔保留以下目標文字，並未當作引理使用：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+二、三種質數不必事先猜上界
+
+記 P(n)=nτ(n)，F(n)=Σ_{d∣n} dτ(d)，S(n)=σ(n)。三者均積性，
+等式為 F(n)+S(n)=2P(n)。已證非二冪解必有 2n<S(n)<4n，
+且 ω(n)≥3。若 n 是奇數，ω(n)=3，就把三個指數由小到大排成
+    n=p^i·ℓ^j·r^k，1≤i≤j≤k；
+這裡不把 p,ℓ,r 按大小排列，避免錯過指數與質數的不同配對。
+
+由 S(q^e)≤q^e·q/(q−1)，必有
+    2 < (p/(p−1))·(ℓ/(ℓ−1))·(r/(r−1))。
+若有一個質數 ≥17，另外兩個是不同奇質數，右邊至多
+    (17/16)·(3/2)·(5/4)=255/128 < 2，矛盾。
+故只在 3,5,7,11,13 中取值。嚴格不等式和互異條件只留下
+{3,5,7}、{3,5,11}、{3,5,13}，各有六種排列。Lean 直接遍歷
+全部 5³ 種編碼，對每一格檢查能否略過，沒有預先信任這張名單。
+
+三、乘法誤差界：把兩個無窮指數變成可核驗的有限區間
+
+對質數冪 q^e，置 T=qP(q^e)、L=(q−1)F(q^e)。精確地
+    T−L=S(q^e)，   h(q−1)(T−L)≤T  (0≤h≤e+1)。
+記 hD(T−L)≤CT 且 0<L≤T 為一組控制式。對相同的 h，第二組
+若用 d,c,t,l 代替 D,C,T,L，則乘積組 Dd,Cd+Dc,Tt,Ll 仍成立：
+展開 Tt−Ll 即得 t(T−L)+T(t−l)−(T−L)(t−l)，末項非正。
+這就是 local28 和 Loss28.join。全程只用整數，不用浮點數或近似等號。
+
+記 B=(ℓ−1)(r−1)，A=(p−1)B，H=(ℓ−1)+(r−1)，d=pℓr−2A>0。
+用 h=i+1 合併三個塊，並用 F(n)<2P(n)，得到
+    (i+1)dA ≤ pℓr[B+(p−1)H]。                       [Trio28.first]
+固定 i，令 T₁=F(p^i)ℓr，V₁=2P(p^i)B。分三種情況：
+  • T₁>V₁：用 h=j+1 再合併後兩個塊，得到
+    (j+1)(T₁−V₁)B ≤ T₁ H；                         [Trio28.second]
+  • T₁<V₁：F(n)≤T₁P(ℓ^j)P(r^k)/B，原式與 S(n)<4n 給
+    (j+1)(V₁−T₁) ≤ 4p^i B；                         [Trio28.other]
+  • T₁=V₁：以上不能除，故在每個 i 上額外核驗它不成立，不能跳過。
+
+枚舉 i,j 的上限用上述右側除以正係數後向下取整。由於左側實際是
+i+1、j+1，故檢查器寬放了至多一格，不會漏解。
+
+四、第三個指數不需要搜尋上界
+
+從原式已證：任何 q^e∥n 且 x=n/q^e 都有
+    q^e ∣ F(x)−(q−1)S(x)。                           [obstruction20]
+最後一個質數 r 取 x=p^i·ℓ^j。若 k>j，右側必被 r^(j+1) 整除；
+若 k=j，先查能否被 r^j 整除，再查 F(n)+S(n)=2P(n) 是否成立。
+因此只查兩個模數和對角線 k=j，就涵蓋無上界的全部 k≥j。
+
+獨立 Python 逐列統計：i 上限最大 54，j 上限最大 1,408，
+共有 552 個帶質數次序的 i 前綴和 27,388 個 (i,j) 前綴。
+能通過 r^(j+1) 整除者 0 個；能通過 r^j 者 11 個，全部在 k=j
+代回原式失敗。這是有序前綴統計，並非 11 個相異 n。
+counts.py 與逐列結果 counts.log 只供重算工作量，Lean 不讀外部資料。
+真正的有限檢查是 certified28 : grid28=true，以 decide +kernel 完成。
+Trio28.impossible、sorted28 把檢查接回原式；最終定理是
+odd_support28 和 conjecture_odd_three28。
+
+五、可重建性
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+獨立 A245212Odd28.lean 共 1,511 行，由先前證明抽取所需引理，再加
+本輪全部 10 個模組；無須另外下載舊輪次。實測重編 19.791 秒，退出 0，
+無警告或錯誤。107 條 #print axioms 逐一核查：100 條只用標準三項
+propext、Classical.choice、Quot.sound，2 條用 propext、Quot.sound，
+4 條只用 propext，1 條不依賴任何公理。模組版基於完整第 26 輪，
+新增 36 條結果與單檔輸出核對一致。未改動第 27 輪等既有成果。
+在同版 Mathlib 專案環境下：
+    lake env lean -j1 -s 131072 -o A245212Odd28.olean A245212Odd28.lean
+完整壓縮包另含原始模組、編譯日誌、重建腳本及 SHA-256 清單。解壓後：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+另編模組版：lake env bash rebuild.sh modular。統計：python3 counts.py。
+
+核心定理公理原文：
+'OeisA245212.Trio28.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Trio28.second' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Trio28.other' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.certified28' depends on axioms: [propext]
+'OeisA245212.Trio28.firstOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Trio28.secondOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.Trio28.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sorted28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.odd_support28' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.conjecture_odd_three28' depends on axioms: [propext, Classical.choice, Quot.sound]

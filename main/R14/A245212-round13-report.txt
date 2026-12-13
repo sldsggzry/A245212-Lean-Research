@@ -1,0 +1,185 @@
+OEIS A245212｜第十三輪：2112、1122 同時排除
+六因子情形全部結束，反例奇部必有至少七個質因子（計重數）
+
+一、結果
+
+設 x<y<r<t 為任意四個奇質數，k 為任意非負整數。這一輪在 Lean 證明：
+    2112：a(2^k x² y r t²) ≠ σ(2^k x² y r t²)；
+    1122：a(2^k x y r² t²) ≠ σ(2^k x y r² t²)。
+數字串按質數由小到大記錄指數。上面兩個結論對 k 和四個質數都沒有外加上限。
+Lean 定理為 all_2112_13、all_1122_13。
+
+合併第十二輪的 six_two_orders12，便得到 no_six13：不存在奇部 m>1、
+Ω(m)=6 且 a(2^k m)=σ(2^k m) 的解。這包含所有指數分布和全部排列，
+不只前述四種不同質因子的情形。理由是較早各輪已證：六因子解若存在，
+其指數分布只能是 (2,2,1,1)，六種排序中已有四種被排除。
+
+再用既有下界 omega_at_least_six，可得：
+    對任意 n>0，若 a(n)=σ(n) 而 n 不是 2 的冪，則
+    n=2^k m，其中 m>1 為奇數，且 Ω(m)≥7。
+Lean：omega_at_least_seven、counterexample_seven13。
+等價地，原猜想對所有 Ω(奇部)≤6 的正整數成立，見 iff_through_six13。
+Ω 計入重複質因子，並非至少七種不同的質數。
+
+這不是完整猜想的證明。仍未排除 Ω(m)≥7 的所有情形，也沒有找到反例。
+不能把這次得到的下界當成一個能讓無限搜尋終止的上界。
+
+二、固定題面
+
+OEIS：https://oeis.org/A245212
+Formal Conjectures 固定版本：
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+原題引文（尚未證成，不作任何證明的前提）：
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+沿用原本 a 的定義。先前的 all_divisors 已證它等於
+    2nτ(n) − Σ_{d|n} dτ(d)。
+本輪沒有改寫定義或把未證的原命題當成引理。
+
+三、同一個末位整數根，兩個不同的方程
+
+令 h=k+1，X=2^h，α=(h−1)X+1，β=X−1，
+F(m)=Σ_{d|m} dτ(d)。由原式及乘法性，真解必滿足
+    hX mτ(m)=α F(m)+β σ(m)。
+兩個排序均有 τ(m)=36。設 x 的指數為 e，2112 中 e=2，1122 中 e=1。
+記 f₁(p)=2p+1、f₂(p)=3p²+2p+1，s₁(p)=p+1、s₂(p)=p²+p+1。
+再設
+    G=36hX x^e，V=α fₑ(x)，W=β sₑ(x)，
+    v=V(2y+1)，w=W(y+1)。
+小寫 w 在下式是係數，最大質數記為 t。
+
+2112：設
+    A=Gy−6v−w，B=3v+w，D=4v+w，E=2v+w，J=v+w。
+展開可得
+    (Ar−B)t²=(Dr+E)t+(Er+J)。
+亦即 M=Ar−B，L=Dr+E，K=Er+J。
+
+1122：這次 r 也平方。設
+    A=Gy−9v−w，B=6v+w，C=3v+w，D=4v+w，E=2v+w，J=v+w。
+對稱展開為
+    A r² t²=Brt(r+t)+C(r²+t²)+Drt+E(r+t)+J。
+固定 r 後改寫為
+    (Ar²−Br−C)t²=(Br²+Dr+E)t+(Cr²+Er+J)。
+所以 M=Ar²−Br−C，L=Br²+Dr+E，K=Cr²+Er+J。
+
+兩式均有 M>0、0<K<L。由 Mt²=Lt+K，得到 Mt>L。另一方面，若
+M(t−1)>L，則 Mt²−Lt>Mt>L，與 K<L 矛盾。因此唯一可能的整數根為
+    t=⌊L/M⌋+1。
+即使 L/M 恰為整數也要加一。這只是候選，仍須排除或驗證。核心引理
+integer_root12 沿用第十二輪；雙平方的完整展開與條件見 pair_of_sq13。
+
+在 M>0 的範圍，t 的候選值隨 r 單調不增。雙平方的情形將分子、
+分母除以 r² 後即可看出：分子為 B+D/r+E/r²，分母為 A−B/r−C/r²。
+Lean 用自然數交叉乘法證明 sqAntitone13，沒有浮點誤差。
+
+四、界限如何覆蓋所有 k 和所有質數
+
+先前的 ordered2211_ends5 已證 k<12 及 k≥617 的情形不可能。
+本輪各自覆蓋 13≤h≤617 的 605 層。低段 13…200 共 188 層，
+高段 201…617 共 417 層。每個排序都有獨立的完整區間證書。
+真解的兩個一次質因子均為 1 mod 4；這是由原式推出，並非另加假設。
+
+設 d=6（2112）或 9（1122），g=G−2dV−W。真解須滿足 A>0、g>0，
+此前的前綴界與本輪的整理給出
+    x ≤ 1+⌊4hX·36/(35β)⌋，
+    max(x,⌊(dV+W)/g⌋) < y ≤ 1+⌊3G/g⌋，
+    y < r ≤ 1+⌊2Gy/A⌋。
+2112 中還要 r>B/A，且 r=4j+1；1122 中 r=2j+1，取第一個
+同時滿足 r>y 和 Ar²>Br+C 的奇數。已證這個起點及其後的分母為正。
+t 直接由上述唯一根確定。高段使用整塊 y 的上界；令 U 為 36x^e y r^(3−e)
+的上界，真解必有 X≤4U(2hU+1)²。整塊若違反便不必展開每一行。
+
+constraints_of_eq13、constraints_of_eqSq13 將原方程連到所有必要條件。
+layer_fails13、layer_failsSq13 保證任何真解必使對應層的排除檢查失敗。
+lowComplete13、highComplete13、lowCompleteSq13、highCompleteSq13
+逐層閉合。不是先用外部程式列出倖存者，再只在 Lean 中驗那份名單。
+
+五、計算量如何降下來
+
+1. 對稀疏區間用雙座標同餘。2112 沿用
+    A t²r=B(t²+2t+2r+3)+D(tr−t−r−2)。
+1122 新增的是
+    3A r²t² = B·P + C·Q，
+    P=3rt(r+t)+rt−r−t−2，
+    Q=3(r²+t²)+2rt+4(r+t)+5。
+理由是 3D=B+2C、3E=4C−B、3J=5C−2B。此處只乘 3，沒有在模 A
+下把 3 約掉，故不需要互質假設。
+
+對任意整數倍率 b，若有解，則 (bB mod A)P+(bC mod A)Q 必為 A 的倍數。
+由 r 的區間和 t 的反向單調界夾住 P、Q，取模後採用有號小代表元。
+若整段可能值避開 A 的所有倍數，就一次排除整段。P 是三次式，
+Q 是二次式，因此選倍率時偏向壓小 P 的係數。倍率如何找到不影響
+可靠性：Lean 的區間排除定理對任意自然數倍率均成立。
+
+具體例子：1122 在 h=189、x=97、y=33013 這一行，r=2j+1 的起始
+索引是 78,948,556，需覆蓋 157,879,530 個奇數位置。最左候選仍有
+t>r，單靠次序無法跳過；一個同餘矩形即足夠。single_rectangle13
+是這一行的獨立 Lean 核驗。所列位置不是指 157,879,530 個質數。
+
+2. 對密集區間用有限差分。由 Mt²=Lt+K 推出 t|K。因此若 K mod t
+非零即可排除。2112 的 M、L、K 對 r 均為一次式；r 每次加 4，
+三個係數只需分別增加 4A、4D、4E。1122 的三式為二次式；r 每次
+加 2，三個二階差分為 8A、8B、8C。兩者都有內核證明從初值更新至
+下一步的正確性。若單憑餘數不足以排除，則改用原方程、次序及質數
+必要條件作直接核驗，沒有把餘數為零當成解或擅自刪掉。
+
+差分證書的具體項數（包含尾端對齊，並非相異質數或整個證明的總步數）：
+    2112：2,521 個加速塊、38,605,056 個位置；
+          另 56 個直接核驗塊、14,336 個位置。
+    1122：742 個加速塊、8,707,840 個位置；
+          另 28 個直接核驗塊、7,168 個位置。
+其餘短段和整塊排除另計。2112 在 h=130、x=89、y=349801 的一行，
+r=4j+1 的初始覆蓋區間長 14,557,956,879；long_2112_row13 結合
+差分區段與同餘矩形，並非逐個測試 145 億個位置。
+
+六、重建與審計
+
+Lean 4.33.1；Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+A245212R13All.lean 是入口，須與 ZIP 中其餘模組一起使用。此前源碼和
+原始日誌按 SHA-256 核對；本輪實際使用舊輪已編譯的 .olean 依賴，
+沒有重跑舊輪的所有昂貴檢查。新 Lean 模組均實際編譯。分片採用並行，
+日誌按依賴順序拼接，各段耗時不能直接相加當作實際等待時間。
+
+在相同版本 Mathlib 專案下新建子目錄，解壓整包並於該目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    python3 audit_log.py
+    lake env bash rebuild.sh
+前兩條只檢查交付檔與記錄的一致性；第三條才會從頭執行 Lean。
+完整串行重建耗時較長。也可改用下列按依賴關係並行的重建輔助程式：
+    lake env python3 rebuild_parallel.py -j 4
+不必兩種都跑。並行腳本在打包時檢查過模組清單及依賴順序，不能把
+這項檢查當成從零重編整個舊專案。舊輪報告只供歷史對照。
+
+新編譯模組 145 個，逐一退出 0、無警告。其中 10,241 條是分段的具體數值檢查。
+12,089 條新定理的公理審計（空括號表示不依賴公理）：
+  7,670 條：[propext]
+  2,577 條：[]
+  1,191 條：[propext, Quot.sound]
+  651 條：[propext, Classical.choice, Quot.sound]
+另核對之前原檔的 11,955 條定理，合計 24,044 條；沒有超出允許的三公理。
+
+核心結果的原始公理輸出：
+'OeisA245212.skip13' depends on axioms: [propext]
+'OeisA245212.quickSpan13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.constraints_of_eq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer_fails13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sqAntitone13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.pair_of_sq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.walk_failsSq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.constraints_of_eqSq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer_failsSq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.sqQuickSpan13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.single_rectangle13' depends on axioms: [propext]
+'OeisA245212.long_2112_row13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.lowComplete13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.highComplete13' depends on axioms: [propext, Quot.sound]
+'OeisA245212.lowCompleteSq13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.highCompleteSq13' depends on axioms: [propext, Quot.sound]
+'OeisA245212.all_2112_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.all_1122_13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.no_six13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.omega_at_least_seven' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.iff_through_six13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.counterexample_seven13' depends on axioms: [propext, Classical.choice, Quot.sound]

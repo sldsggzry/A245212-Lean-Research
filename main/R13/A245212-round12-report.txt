@@ -1,0 +1,119 @@
+OEIS A245212｜第十二輪：排除 1212，六因子只剩兩種順序
+
+這一輪證了什麼？
+
+對所有 k≥0 及所有相異奇質數 x<y<r<t，
+    a(2^k x y² r t²) ≠ σ(2^k x y² r t²)。
+Lean：all_1212_12。這是全稱定理，無額外質數上限，也不要求輸入屬於
+外部搜尋的任何名單。
+
+若 n=2^k m，m>1 為奇數，且 Ω(m)=6（計重數），則 a(n)=σ(n) 只可能在
+下列兩種分解成立，其中 x<y<z<w 是相異奇質數：
+    2112：m=x² y z w²，y≡z≡1 mod 4；
+    1122：m=x y z² w²，x≡y≡1 mod 4。
+這合併了先前已排除的 2211、1221、2121。新推論是：第二小的不同奇質因子
+y 必須為 1 mod 4，且恰好只出現一次。不是僅指出某個質數滿足餘數條件，
+而是明確指定它在排序中的位置，並證了 y | m 且 y² ∤ m。
+Lean：six_two_orders12、six_second_linear12。
+
+這仍非整個猜想的證明。2112、1122 均未由內核全排除，Ω(m)>6 的一般
+情形也沒有解決。本輪沒有找到反例。原題沿用此前固定的版本：
+https://oeis.org/A245212
+https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/OEIS/245212.lean
+
+theorem conjecture (n : ℕ) (h : 0 < n) :
+    a n = (σ 1 n : ℤ) ↔ ∃ k : ℕ, n = 2 ^ k
+
+這是尚未證成的題面引文。沒有重新定義 a 或拿未證原題作引理。
+
+一、從原式得到二次方程
+
+令 h=k+1，X=2^h，α=(h−1)X+1，β=X−1，F(d)=Σ_{e|d}eτ(e)。
+由 a(d)=2dτ(d)−F(d) 與乘法性，原式在奇部上給出
+    hX mτ(m)=α F(m)+β σ(m)。
+對 m=x y² r t²，記
+    G=36hXx，V=α(2x+1)，W=β(x+1)，g=G−18V−W，
+    v=V(3y²+2y+1)，w=W(y²+y+1)，u=36xy²，
+    A=Gy²−6v−w，B=3v+w，D=4v+w，E=2v+w，C=v+w。
+這裡 w 是係數，不是開頭分解中的質數。真解必有 A>0、g>0，展開得到
+    A t² r = B t² + D tr + E(t+r) + C。                        (1)
+第十輪兩個末質數的次序是 t<r，所以可以先選 t，再線性解出 r。
+現在 r<t，固定較小的 r 後，未知數 t 出現平方項：
+    (Ar−B)t² = (Dr+E)t + (Er+C)。                             (2)
+
+二、關鍵：不用開根號，甚至不用驗判別式
+
+寫 M=Ar−B、L=Dr+E、K=Er+C。由 (2) 可知 M>0；又 D>E、E>C>0，故
+0<K<L。對任何正整數解 t，都有
+    Mt>L，且 M(t−1)≤L。
+第一式由 Mt²=Lt+K 直接推出。若第二式不成立，則 M(t−1)>L，乘 t 得
+Mt²−Lt>Mt>L，左邊卻恰為 K<L，矛盾。於是
+    t=⌊L/M⌋+1=⌊(Dr+E)/(Ar−B)⌋+1。                             (3)
+若商是整數也必須加一，不能偷換成一般向上取整。這只產生唯一可能值，
+最後仍逐一或逐段檢查必要條件，不把候選當成解。integer_root12 對任意
+滿足上述關係的自然數係數成立，甚至不需要質數前提。
+
+(3) 在 Ar>B 區域隨 r 單調不增。若 i≤j，交叉相乘的差為
+(DB+AE)(j−i)≥0。把 (3) 與 r<t 合用，可以從區間兩端同時包住 r 和 t。
+(1) 還有精確恆等式
+    A t²r = B(t²+2t+2r+3) + D(tr−t−r−2)。
+因此能重用第十輪的雙係數同餘證書整段排除；無法排除的區段逐次對半分，
+最後用 (3) 的唯一候選回代 (2)，再檢查大小和質數必要條件。另沿用前輪
+公因數排除法。Lean：root_antitone12、pair_of_polynomial12、
+panel_fails12、walk_fails12、small_common12。
+
+三、範圍怎麼閉合？
+
+沿用前輪 ordered2211_ends5 排除 k<12、k≥617。其餘 13≤h≤617，
+有 8 | F(m)−σ(m)，故兩個一次質因子均須為 1 mod 4，這次以 r=4j+1
+枚舉。原式另給出：
+    x ≤ 1+⌊4hX·36/(35β)⌋，
+    max(x,⌊(12V+W)/g⌋) < y ≤ 1+⌊3G/g⌋，
+    max(y,⌊B/A⌋) < r ≤ 1+⌊2Gy²/A⌋。
+最後的 t 無須另猜上界，由 (3) 唯一確定。高層把 y 分成至多 64 個奇數
+位置一組；若 u₃ 是 ur 的上界，真解還必須滿足 X≤4u₃(2hu₃+1)²。
+由於最後是平方，這個包圍式與上一輪不同，已重新證明。
+
+constraints_of_eq12 將原式接到全部必要條件；layer_fails12 證明真解
+必使層檢查失敗。低層 h=13…142 共 130 層，高層 h=143…617 共 475 層，
+由 lowComplete12、highComplete12 在內核逐段核驗及合併，沒有空隙。
+以上不是把外部計算結果改寫成假設。
+
+四、剩餘缺口
+
+2112 也以一次、平方收尾，(2)、(3) 的通用引理仍可用，但前綴變成 x² y，
+區間密度跟著改變。本輪先完成 1212，沒有把 2112 的成本試算當成排除證明。
+1122 的末兩項都是平方，固定第三個質數後，仍可嘗試使用 integer_root12，
+但必須另證係數條件、區間覆蓋與篩法正確性。
+
+五、重現與公理審計
+
+Lean 4.33.1，Mathlib 0df444a360eaa60ab8c11dca51a86af692955474。
+A245212R12All.lean 是最終入口，需同包其他模組。請把完整 ZIP 解壓到
+相同版本 Mathlib 專案的子目錄，在解壓目錄執行：
+    sha256sum -c SHA256SUMS.txt
+    lake env bash rebuild.sh
+新模組實際編譯使用舊輪 .olean 作依賴；舊輪源碼和原始日誌核對過
+SHA-256，未重新執行舊輪全部數值檢查。重建腳本會從源碼開始。
+A245212-round12-build.log 按依賴順序拼接本輪實際編譯輸出。多個模組
+平行進行，各段耗時相加不等於等待時間。舊報告僅供歷史對照。
+
+新編譯模組 29 個，逐一退出 0、無警告。其中 2,518 條是分段的具體數值檢查。
+3,155 條新定理的公理審計（空括號表示不依賴公理）：
+  2,521 條：[propext]
+  614 條：[propext, Quot.sound]
+  20 條：[propext, Classical.choice, Quot.sound]
+另核對之前原檔的 8,800 條定理，合計 11,955 條；沒有超出允許的三公理。
+
+核心結果的原始公理輸出：
+'OeisA245212.integer_root12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.root_antitone12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.pair_of_polynomial12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.walk_fails12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.constraints_of_eq12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.layer_fails12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.lowComplete12' depends on axioms: [propext, Quot.sound]
+'OeisA245212.highComplete12' depends on axioms: [propext, Quot.sound]
+'OeisA245212.all_1212_12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_two_orders12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OeisA245212.six_second_linear12' depends on axioms: [propext, Classical.choice, Quot.sound]
